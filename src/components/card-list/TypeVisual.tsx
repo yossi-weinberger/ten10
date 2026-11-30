@@ -17,6 +17,13 @@ export const MOBILE_NEUTRAL_CARD_HEIGHT_CLASS = "h-[54px] !min-h-[54px]";
 export const MOBILE_NEUTRAL_CARD_PAD_CLASS = "!gap-1 !p-1";
 
 /**
+ * Opaque card surface shared by the swipeable mobile lists. The surface slides
+ * over the swipe actions, so it must never be translucent; put tints on an
+ * inner layer instead.
+ */
+export const MOBILE_CARD_SURFACE_CLASS = "overflow-hidden bg-white dark:bg-card";
+
+/**
  * Uniform mobile panel min width (88px; 72px under 360), then grow with content
  * so 6+ digit amounts and wider conversion rows never clip. Grid stacks the
  * amount + conversion in one cell so panel width is max(amount, conversion).
@@ -35,18 +42,28 @@ export function TypeIconChip({ type }: { type: TransactionType }) {
   );
 }
 
-export function AmountPanel({
-  type,
-  children,
-  conversion,
-}: {
-  type: TransactionType;
+type AmountPanelProps = {
   children: ReactNode;
   /** Inline original-currency / live-rate row pinned to the panel bottom. */
   conversion?: ReactNode;
-}) {
+} & (
+  | { neutral?: false; type: TransactionType }
+  | { neutral: true; type?: TransactionType }
+);
+
+export function AmountPanel({
+  type,
+  neutral = false,
+  children,
+  conversion,
+}: AmountPanelProps) {
   return (
-    <div className={cn(AMOUNT_PANEL_CLASS, TYPE_PANEL[type])}>
+    <div
+      className={cn(
+        AMOUNT_PANEL_CLASS,
+        neutral || !type ? "bg-muted/40" : TYPE_PANEL[type],
+      )}
+    >
       <div className="col-start-1 row-start-1 place-self-center whitespace-nowrap px-0.5">
         {children}
       </div>

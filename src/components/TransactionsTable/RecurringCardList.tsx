@@ -26,6 +26,7 @@ import { StickyGroupHeader } from "@/components/card-list/StickyGroupHeader";
 import { SwipeableCardRow } from "@/components/card-list/SwipeableCardRow";
 import {
   AmountPanel,
+  MOBILE_CARD_SURFACE_CLASS,
   MOBILE_NEUTRAL_CARD_HEIGHT_CLASS,
   MOBILE_NEUTRAL_CARD_PAD_CLASS,
   TypeIconChip,
@@ -51,7 +52,7 @@ const STATUS_ORDER = ["active", "paused", "completed", "cancelled"] as const;
 const CARD_SURFACE_CLASS = cn(
   MOBILE_NEUTRAL_CARD_HEIGHT_CLASS,
   MOBILE_NEUTRAL_CARD_PAD_CLASS,
-  "overflow-hidden bg-white dark:bg-card",
+  MOBILE_CARD_SURFACE_CLASS,
 );
 
 const drawerRowClass =
