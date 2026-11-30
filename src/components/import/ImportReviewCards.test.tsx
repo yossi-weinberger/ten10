@@ -341,6 +341,73 @@ function swipeOpen(card: HTMLElement) {
   fireEvent.pointerUp(card, { clientX: 160, clientY: 20, pointerType: "touch" });
 }
 
+const TRANSLUCENT_SURFACE = /(^|\s)(opacity-\d+|(dark:)?bg-[^\s]+\/\d+)(\s|$)/;
+
+function swipeSurfaces(container: HTMLElement): HTMLElement[] {
+  return Array.from(container.querySelectorAll<HTMLElement>("[data-swipe-row] [role='group']"));
+}
+
+function expectOpaqueSurface(surface: HTMLElement) {
+  expect(surface).toHaveClass("bg-white", "dark:bg-card");
+  expect(surface.className).not.toMatch(TRANSLUCENT_SURFACE);
+}
+
+describe("ImportReviewCards swipe surface", () => {
+  it("keeps an opaque surface for approved and invalid rows, tinting an inner layer", () => {
+    const { container } = render(
+      <ImportReviewCards
+        rows={[
+          row({ id: "ok", rowNumber: 1, approved: true }),
+          row({ id: "off", rowNumber: 2, approved: false }),
+          row({
+            id: "bad",
+            rowNumber: 3,
+            status: "invalid",
+            approved: false,
+            issues: [{ code: "invalid_amount" }],
+          }),
+        ]}
+        onToggleApproval={vi.fn()}
+        onBulkToggle={vi.fn()}
+        onUpdateRow={vi.fn()}
+        existingTransactions={[]}
+        recurringTransactions={[]}
+      />,
+    );
+
+    const [approved, excluded, invalid] = swipeSurfaces(container);
+    for (const surface of [approved, excluded, invalid]) expectOpaqueSurface(surface);
+    expect(approved.querySelector("[data-testid='import-review-card-tint']")).toHaveClass(
+      "bg-primary/5",
+    );
+    expect(excluded.querySelector("[data-testid='import-review-card-tint']")).toBeNull();
+    expect(invalid.querySelector("[data-testid='import-review-card']")).toHaveClass("opacity-60");
+  });
+
+  it("keeps an opaque surface for a selected row in select mode", () => {
+    const { container } = render(
+      <ImportReviewCards
+        rows={[row({ id: "a", rowNumber: 1 }), row({ id: "b", rowNumber: 2 })]}
+        onToggleApproval={vi.fn()}
+        onBulkToggle={vi.fn()}
+        onUpdateRow={vi.fn()}
+        existingTransactions={[]}
+        recurringTransactions={[]}
+        selectMode
+        selectedIds={new Set(["a"])}
+        onToggleSelect={vi.fn()}
+      />,
+    );
+
+    const [selected, unselected] = swipeSurfaces(container);
+    expectOpaqueSurface(selected);
+    expectOpaqueSurface(unselected);
+    expect(selected).toHaveClass("border-primary");
+    expect(selected.querySelector("[data-testid='import-review-card-tint']")).not.toBeNull();
+    expect(unselected.querySelector("[data-testid='import-review-card-tint']")).toBeNull();
+  });
+});
+
 describe("ImportReviewCards swipe", () => {
   afterEach(() => {
     vi.useRealTimers();

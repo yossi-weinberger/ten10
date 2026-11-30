@@ -14,6 +14,7 @@ import {
 } from "@/lib/category-registry";
 import {
   AmountPanel,
+  MOBILE_CARD_SURFACE_CLASS,
   MOBILE_NEUTRAL_CARD_HEIGHT_CLASS,
   MOBILE_NEUTRAL_CARD_PAD_CLASS,
   TypeIconChip,
@@ -220,6 +221,7 @@ function RowCard({
     : "";
   const metaDetail = categoryText || n?.recipient || "";
   const dateText = n?.date ? Object.values(formatDisplayDate(n.date)).join(" · ") : "";
+  const showTint = selectMode ? isSelected : optimisticApproved;
   const rowAriaKey = selectMode ? "review.bulk.selectRowAria" : "review.selectRowAria";
   const amountInner = (
     <span
@@ -253,10 +255,11 @@ function RowCard({
       surfaceClassName={cn(
         MOBILE_NEUTRAL_CARD_HEIGHT_CLASS,
         "!items-stretch !gap-0 !p-0 shadow-none",
-        "overflow-hidden bg-white text-foreground dark:bg-card",
-        !selectMode && optimisticApproved && "bg-primary/5",
-        selectMode && isSelected && "border-2 border-primary bg-primary/5",
-        isInvalid && "opacity-60",
+        // Opaque base (same as the transactions cards): the surface slides
+        // over the swipe actions, so tints and dimming live on inner layers.
+        MOBILE_CARD_SURFACE_CLASS,
+        "relative isolate text-foreground",
+        selectMode && isSelected && "border-2 border-primary",
       )}
       isSelected={selectMode && isSelected}
       inSelectionMode={selectMode}
@@ -291,9 +294,19 @@ function RowCard({
         },
       ]}
     >
+      {showTint ? (
+        <div
+          data-testid="import-review-card-tint"
+          className="pointer-events-none absolute inset-0 -z-10 bg-primary/5"
+          aria-hidden="true"
+        />
+      ) : null}
       <div
         data-testid="import-review-card"
-        className="grid w-11 shrink-0 place-items-center self-stretch"
+        className={cn(
+          "grid w-11 shrink-0 place-items-center self-stretch",
+          isInvalid && "opacity-60",
+        )}
         onPointerDown={(event) => event.stopPropagation()}
         onClick={(event) => event.stopPropagation()}
       >
@@ -323,6 +336,7 @@ function RowCard({
         className={cn(
           "flex min-w-0 flex-1 items-stretch overflow-hidden text-start",
           MOBILE_NEUTRAL_CARD_PAD_CLASS,
+          isInvalid && "opacity-60",
         )}
         disabled={isInvalid && !selectMode}
         onClick={(event) => {

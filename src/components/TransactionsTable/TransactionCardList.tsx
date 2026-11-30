@@ -36,6 +36,7 @@ import { MobileBulkToolbar } from "@/components/card-list/MobileBulkToolbar";
 import { SwipeableCardRow } from "@/components/card-list/SwipeableCardRow";
 import {
   AmountPanel,
+  MOBILE_CARD_SURFACE_CLASS,
   MOBILE_NEUTRAL_CARD_HEIGHT_CLASS,
   MOBILE_NEUTRAL_CARD_PAD_CLASS,
   TypeIconChip,
@@ -211,7 +212,7 @@ function drawerDateValue(primary: string, secondary?: string) {
 const CARD_SURFACE_CLASS = cn(
   MOBILE_NEUTRAL_CARD_HEIGHT_CLASS,
   MOBILE_NEUTRAL_CARD_PAD_CLASS,
-  "overflow-hidden bg-white dark:bg-card",
+  MOBILE_CARD_SURFACE_CLASS,
 );
 
 interface TransactionCardProps {
