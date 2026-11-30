@@ -163,6 +163,26 @@ describe("ImportReviewTable B4a", () => {
   });
 });
 
+describe("ImportReviewTable stacking", () => {
+  it("isolates the sticky header so it stays under the wizard footer", () => {
+    const { container } = render(
+      <ImportReviewTable
+        rows={[row({})]}
+        onToggleApproval={vi.fn()}
+        onBulkToggle={vi.fn()}
+        onUpdateRow={vi.fn()}
+        existingTransactions={[]}
+        recurringTransactions={[]}
+      />,
+    );
+
+    const thead = container.querySelector("thead");
+    expect(thead).toHaveClass("sticky", "top-0", "z-20");
+    const scroller = container.querySelector("table")?.parentElement;
+    expect(scroller).toHaveClass("isolate", "overflow-auto");
+  });
+});
+
 describe("ImportReviewTable category labels", () => {
   it("shows the localized label for a known category key", () => {
     render(
