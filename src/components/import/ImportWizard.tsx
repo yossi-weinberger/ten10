@@ -1027,8 +1027,13 @@ export function ImportWizard({ initialRows }: ImportWizardProps) {
       )}
 
       {/* Step content */}
-      <Card>
-        <CardContent className="p-4 md:p-6">
+      {/* md–xl: the review table borrows the page container padding (2rem) and
+          some card padding so it fits at 1024px; the sticky footer keeps its
+          inset so the primary button stays clear of the assistant FAB. */}
+      <Card className={cn(animationKey === "review" && "md:max-xl:-mx-8")}>
+        <CardContent
+          className={cn("p-4 md:p-6", animationKey === "review" && "md:max-xl:px-4")}
+        >
           <div key={animationKey}>
               {animationKey === "upload" && (
                 <FileUploadStep onFileParsed={handleFileParsed} />
