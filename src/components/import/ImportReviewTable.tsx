@@ -327,8 +327,10 @@ export function ImportReviewTable({
 
   return (
     <>
+      {/* isolate: keep the sticky thead's z-index inside the table so it can't
+          paint over the wizard's sticky footer (z-10) in the page stack. */}
       <div
-        className="overflow-auto rounded-md border"
+        className="isolate overflow-auto rounded-md border"
         style={{ maxHeight: "60vh" }}
       >
         <table
