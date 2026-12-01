@@ -8,7 +8,7 @@ type SupportPayLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href">
 };
 
 /**
- * Opens the Takbull page. On a touch device the first tap only reveals the
+ * Opens the SUMIT support page. On a touch device the first tap only reveals the
  * tooltip, and the next tap opens the payment page.
  */
 export const SupportPayLink = forwardRef<HTMLAnchorElement, SupportPayLinkProps>(
