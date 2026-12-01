@@ -52,7 +52,7 @@ export function FormActionButtons({
       disabled={saveState !== "idle"}
       className={cn(
         "max-w-full disabled:opacity-100",
-        isDonation && "h-auto min-h-9 min-w-0 flex-1 basis-0 whitespace-normal px-3 sm:px-4 md:flex-none md:basis-auto"
+        isDonation && "h-auto min-h-9"
       )}
     >
       {saveState !== "idle" && <BrandSaveIcon status={saveState} />}
@@ -65,7 +65,7 @@ export function FormActionButtons({
       type="button"
       variant="outline"
       onClick={onCancel}
-      className={cn("max-w-full", isDonation && "h-auto min-h-9 basis-full sm:basis-auto sm:shrink-0")}
+      className={cn("max-w-full", isDonation && "h-auto min-h-9")}
     >
       {t("transactionForm.actions.cancel")}
     </Button>
@@ -82,21 +82,22 @@ export function FormActionButtons({
     );
   }
 
-  // Donations: Save (primary, first in reading order) and the support link share one
-  // row with equal heights; long labels wrap inside their buttons instead of overflowing.
-  // Below `sm`, Cancel takes its own full-width line so the pair keeps room to breathe.
+  // Donations: one row in main's order (support link, Cancel, Save). Save and Cancel keep
+  // their natural size and the same end-aligned spot as for other types (Save at the far
+  // left in Hebrew, far right in English) and never split up; the support link is added
+  // before them, fills the free width below `md`, and wraps to its own line only when
+  // under 6rem would remain.
   return (
     <div
       data-testid="donation-action-row"
-      className="flex w-full min-w-0 max-w-full flex-wrap items-stretch gap-2 sm:flex-nowrap sm:gap-3 md:justify-end"
+      className="flex w-full min-w-0 max-w-full flex-wrap items-stretch justify-end gap-3"
     >
-      {submitButton}
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
             asChild
             className={cn(
-              "h-auto min-h-9 min-w-0 flex-1 basis-0 whitespace-normal px-2 sm:px-4 md:flex-none md:basis-auto",
+              "h-auto min-h-9 min-w-0 grow basis-24 whitespace-normal px-2 sm:px-4 md:grow-0 md:basis-auto",
               "text-yellow-950 dark:text-yellow-900 rounded-md border-none",
               "bg-golden-static hover:bg-golden-hover dark:hover:bg-yellow-600 dark:hover:text-yellow-950",
               "brightness-90 hover:brightness-95 saturate-110",
@@ -120,7 +121,10 @@ export function FormActionButtons({
           </p>
         </TooltipContent>
       </Tooltip>
-      {cancelButton}
+      <div className="flex max-w-full gap-3">
+        {cancelButton}
+        {submitButton}
+      </div>
     </div>
   );
 }

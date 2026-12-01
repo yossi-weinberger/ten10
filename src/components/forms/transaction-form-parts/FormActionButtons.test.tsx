@@ -80,7 +80,7 @@ describe("FormActionButtons", () => {
     expect(submitButton().textContent).toContain("transactionForm.messages.updateSuccess");
   });
 
-  it("puts Save first and the support link next to it in one row for donations", () => {
+  it("puts the support link, Cancel and Save in one row for donations, Save at the end like main", () => {
     stubDesktopPointer();
     const onCancel = vi.fn();
     renderWithTooltips(
@@ -88,11 +88,16 @@ describe("FormActionButtons", () => {
     );
     const row = screen.getByTestId("donation-action-row");
     const link = screen.getByRole("link", { name: /transactionForm.actions.donateToInstitute/ });
-    expect(Array.from(row.children)).toEqual([submitButton(), link, screen.getByRole("button", { name: "transactionForm.actions.cancel" })]);
+    const cancel = screen.getByRole("button", { name: "transactionForm.actions.cancel" });
+    // Same order as other types: Cancel then Save, kept together after the support link.
+    expect(row.firstElementChild).toBe(link);
+    expect(Array.from(row.lastElementChild!.children)).toEqual([cancel, submitButton()]);
     expect(row.className).toContain("items-stretch");
-    expect(submitButton().className).toContain("flex-1");
-    expect(link.className).toContain("flex-1");
-    fireEvent.click(screen.getByRole("button", { name: "transactionForm.actions.cancel" }));
+    expect(row.className).toContain("justify-end");
+    // Save keeps its natural size so it stays where it is for other types; the link fills the rest.
+    expect(submitButton().className).not.toContain("grow");
+    expect(link.className).toContain("grow");
+    fireEvent.click(cancel);
     expect(onCancel).toHaveBeenCalledOnce();
   });
 
@@ -111,7 +116,7 @@ describe("FormActionButtons", () => {
       renderWithTooltips(<FormActionButtons isSubmitting={false} isSuccess={false} selectedType={selectedType} />);
       expect(screen.queryByRole("link")).toBeNull();
       expect(screen.queryByTestId("donation-action-row")).toBeNull();
-      expect(submitButton().className).not.toContain("flex-1");
+      expect(submitButton().className).not.toContain("h-auto");
     },
   );
 });
