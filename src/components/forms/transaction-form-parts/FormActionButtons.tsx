@@ -45,54 +45,82 @@ export function FormActionButtons({
   // Success first: the form reports it while react-hook-form still says it is submitting.
   const saveState = isSuccess ? "saved" : isSubmitting ? "saving" : "idle";
 
-  return (
-    <div className="flex w-full min-w-0 max-w-full flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:justify-end">
-      {isDonation && (
-        <div className="min-w-0 w-full md:w-auto">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                asChild
-                className={cn(
-                  "h-auto min-h-9 w-full max-w-full whitespace-normal md:w-auto",
-                  "text-yellow-950 dark:text-yellow-900 rounded-md border-none",
-                  "bg-golden-static hover:bg-golden-hover dark:hover:bg-yellow-600 dark:hover:text-yellow-950",
-                  "brightness-90 hover:brightness-95 saturate-110",
-                  "ring-1 ring-white/30 shadow-[0_0_16px_rgba(218,165,32,0.28)] hover:shadow-[0_0_22px_rgba(218,165,32,0.42)]",
-                  "transition-all duration-300"
-                )}
-              >
-                <SupportPayLink
-                  className="inline-flex max-w-full items-center justify-center gap-2"
-                  dir={i18n.dir()}
-                >
-                  <img src="/donate.svg" alt="" className="h-6 w-6" />
-                  {t("transactionForm.actions.donateToInstitute")}
-                  <ExternalLink className="h-4 w-4 text-yellow-950 dark:text-yellow-900" />
-                </SupportPayLink>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="top" className="max-w-[min(20rem,calc(100vw-2rem))]">
-              <p className="whitespace-normal break-words text-start text-sm" dir={i18n.dir()}>
-                {t("transactionForm.actions.donateTooltip")}
-              </p>
-            </TooltipContent>
-          </Tooltip>
-        </div>
+  const submitButton = (
+    // Disabled while saving and after success, but not dimmed: the symbol shows the progress.
+    <Button
+      type="submit"
+      disabled={saveState !== "idle"}
+      className={cn(
+        "max-w-full disabled:opacity-100",
+        isDonation && "h-auto min-h-9 min-w-0 flex-1 basis-0 whitespace-normal px-3 sm:px-4 md:flex-none md:basis-auto"
       )}
+    >
+      {saveState !== "idle" && <BrandSaveIcon status={saveState} />}
+      {t(SUBMIT_LABELS[isEditMode ? "edit" : "add"][saveState])}
+    </Button>
+  );
 
-      <div className="flex w-full min-w-0 max-w-full flex-wrap justify-end gap-3 md:w-auto">
-        {onCancel && (
-          <Button type="button" variant="outline" onClick={onCancel} className="max-w-full">
-            {t("transactionForm.actions.cancel")}
-          </Button>
-        )}
-        {/* Disabled while saving and after success, but not dimmed: the symbol shows the progress. */}
-        <Button type="submit" disabled={saveState !== "idle"} className="max-w-full disabled:opacity-100">
-          {saveState !== "idle" && <BrandSaveIcon status={saveState} />}
-          {t(SUBMIT_LABELS[isEditMode ? "edit" : "add"][saveState])}
-        </Button>
+  const cancelButton = onCancel && (
+    <Button
+      type="button"
+      variant="outline"
+      onClick={onCancel}
+      className={cn("max-w-full", isDonation && "h-auto min-h-9 basis-full sm:basis-auto sm:shrink-0")}
+    >
+      {t("transactionForm.actions.cancel")}
+    </Button>
+  );
+
+  if (!isDonation) {
+    return (
+      <div className="flex w-full min-w-0 max-w-full flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:justify-end">
+        <div className="flex w-full min-w-0 max-w-full flex-wrap justify-end gap-3 md:w-auto">
+          {cancelButton}
+          {submitButton}
+        </div>
       </div>
+    );
+  }
+
+  // Donations: Save (primary, first in reading order) and the support link share one
+  // row with equal heights; long labels wrap inside their buttons instead of overflowing.
+  // Below `sm`, Cancel takes its own full-width line so the pair keeps room to breathe.
+  return (
+    <div
+      data-testid="donation-action-row"
+      className="flex w-full min-w-0 max-w-full flex-wrap items-stretch gap-2 sm:flex-nowrap sm:gap-3 md:justify-end"
+    >
+      {submitButton}
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            asChild
+            className={cn(
+              "h-auto min-h-9 min-w-0 flex-1 basis-0 whitespace-normal px-2 sm:px-4 md:flex-none md:basis-auto",
+              "text-yellow-950 dark:text-yellow-900 rounded-md border-none",
+              "bg-golden-static hover:bg-golden-hover dark:hover:bg-yellow-600 dark:hover:text-yellow-950",
+              "brightness-90 hover:brightness-95 saturate-110",
+              "ring-1 ring-white/30 shadow-[0_0_16px_rgba(218,165,32,0.28)] hover:shadow-[0_0_22px_rgba(218,165,32,0.42)]",
+              "transition-all duration-300"
+            )}
+          >
+            <SupportPayLink
+              className="inline-flex max-w-full items-center justify-center gap-1.5 sm:gap-2"
+              dir={i18n.dir()}
+            >
+              <img src="/donate.svg" alt="" className="h-5 w-5 shrink-0 sm:h-6 sm:w-6" />
+              {t("transactionForm.actions.donateToInstitute")}
+              <ExternalLink className="hidden h-4 w-4 shrink-0 text-yellow-950 dark:text-yellow-900 sm:block" />
+            </SupportPayLink>
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="top" className="max-w-[min(20rem,calc(100vw-2rem))]">
+          <p className="whitespace-normal break-words text-start text-sm" dir={i18n.dir()}>
+            {t("transactionForm.actions.donateTooltip")}
+          </p>
+        </TooltipContent>
+      </Tooltip>
+      {cancelButton}
     </div>
   );
 }

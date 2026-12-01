@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 
-import { cleanup, render } from "@testing-library/react";
+import "@testing-library/jest-dom/vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CHECK_LONG_ARM, CHECK_SHORT_ARM, outlinePath } from "@/components/brand/brandCheck.utils";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { SUPPORT_PAYMENT_URL } from "@/lib/support-payment";
 import { FormActionButtons } from "./FormActionButtons";
 
 vi.mock("react-i18next", () => ({
@@ -12,7 +15,28 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+function stubDesktopPointer() {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  );
+}
+
+function renderWithTooltips(ui: React.ReactElement) {
+  return render(<TooltipProvider>{ui}</TooltipProvider>);
+}
 
 const submitButton = () =>
   document.querySelector<HTMLButtonElement>('button[type="submit"]')!;
@@ -55,4 +79,39 @@ describe("FormActionButtons", () => {
     rerender(<FormActionButtons isSubmitting={false} isSuccess isEditMode />);
     expect(submitButton().textContent).toContain("transactionForm.messages.updateSuccess");
   });
+
+  it("puts Save first and the support link next to it in one row for donations", () => {
+    stubDesktopPointer();
+    const onCancel = vi.fn();
+    renderWithTooltips(
+      <FormActionButtons isSubmitting={false} isSuccess={false} selectedType="donation" isEditMode onCancel={onCancel} />,
+    );
+    const row = screen.getByTestId("donation-action-row");
+    const link = screen.getByRole("link", { name: /transactionForm.actions.donateToInstitute/ });
+    expect(Array.from(row.children)).toEqual([submitButton(), link, screen.getByRole("button", { name: "transactionForm.actions.cancel" })]);
+    expect(row.className).toContain("items-stretch");
+    expect(submitButton().className).toContain("flex-1");
+    expect(link.className).toContain("flex-1");
+    fireEvent.click(screen.getByRole("button", { name: "transactionForm.actions.cancel" }));
+    expect(onCancel).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the support link's target unchanged", () => {
+    stubDesktopPointer();
+    renderWithTooltips(<FormActionButtons isSubmitting={false} isSuccess={false} selectedType="donation" />);
+    const link = screen.getByRole("link", { name: /transactionForm.actions.donateToInstitute/ });
+    expect(link).toHaveAttribute("href", SUPPORT_PAYMENT_URL);
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
+  it.each(["income", "expense", "non_tithe_donation", ""] as const)(
+    "shows no support link and keeps the plain layout for %s",
+    (selectedType) => {
+      renderWithTooltips(<FormActionButtons isSubmitting={false} isSuccess={false} selectedType={selectedType} />);
+      expect(screen.queryByRole("link")).toBeNull();
+      expect(screen.queryByTestId("donation-action-row")).toBeNull();
+      expect(submitButton().className).not.toContain("flex-1");
+    },
+  );
 });
