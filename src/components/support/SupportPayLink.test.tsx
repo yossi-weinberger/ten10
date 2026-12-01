@@ -49,10 +49,11 @@ afterEach(() => {
 });
 
 describe("SupportPayLink", () => {
-  it("points at the Takbull page", () => {
+  it("points at the SUMIT page", () => {
     stubMatchMedia(false);
     renderLink();
     expect(screen.getByRole("link", { name: "Pay" })).toHaveAttribute("href", SUPPORT_PAYMENT_URL);
+    expect(SUPPORT_PAYMENT_URL).toMatch(/^https:\/\/pay\.sumit\.co\.il\//);
   });
 
   it("holds the first touch tap so the tooltip can be read", async () => {

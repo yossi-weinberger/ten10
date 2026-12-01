@@ -14,9 +14,11 @@ import { SUPPORT_FAILED_PATH, SUPPORT_THANKS_PATH } from "@/lib/support-payment"
  * We redact by parameter name in both the query string and the fragment, which
  * keeps legitimate routing/anchor data intact while stripping the secrets.
  *
- * Takbull's payment redirect appends the order, the card token, the last four
- * digits and the token expiry onto the thank-you and failure URLs. Those two
- * paths drop the query and the hash entirely.
+ * Payment return URLs carry payment details. Takbull appended the order, the
+ * card token, the last four digits and the token expiry; SUMIT appends
+ * OG-PaymentID, OG-CustomerID, OG-ExternalIdentifier and similar OG-* params.
+ * The thank-you and failure paths drop the query and the hash entirely, and
+ * OG-* params are redacted on any other URL as well.
  */
 
 const SUPPORT_RETURN_PATHS = new Set<string>([SUPPORT_THANKS_PATH, SUPPORT_FAILED_PATH]);
@@ -37,6 +39,9 @@ const SENSITIVE_URL_PARAMS = [
   "password",
 ];
 
+/** SUMIT's return params (OG-PaymentID, OG-CustomerID, ...), as a regex fragment. */
+const SUMIT_RETURN_PARAM = "og-[a-z\\d_-]+";
+
 const REDACTED = "[REDACTED]";
 
 /**
@@ -46,7 +51,7 @@ const REDACTED = "[REDACTED]";
  * single pass redact every occurrence, including back-to-back fragment params.
  */
 const SENSITIVE_PARAM_PATTERN = new RegExp(
-  `((?:^|[?&#])(?:${SENSITIVE_URL_PARAMS.join("|")})=)[^&]*`,
+  `((?:^|[?&#])(?:${[...SENSITIVE_URL_PARAMS, SUMIT_RETURN_PARAM].join("|")})=)[^&]*`,
   "gi"
 );
 
@@ -77,7 +82,7 @@ export function scrubSensitiveUrl(url: string | null | undefined): string {
   return withoutSupportReturnSecrets(url) ?? url.replace(SENSITIVE_PARAM_PATTERN, `$1${REDACTED}`);
 }
 
-/** Drops Takbull's payment query from the address bar before any analytics read it. */
+/** Drops the payment return query from the address bar before any analytics read it. */
 export function stripSupportReturnFromAddressBar(): void {
   if (typeof window === "undefined") return;
   const stripped = withoutSupportReturnSecrets(window.location.href);

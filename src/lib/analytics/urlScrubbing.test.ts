@@ -62,6 +62,24 @@ describe("scrubSensitiveUrl", () => {
     expect(scrubSensitiveUrl("/support/thanks?Last4Digits=0000")).toBe("/support/thanks");
   });
 
+  it("drops the query and hash from SUMIT support return URLs", () => {
+    const returned =
+      "https://ten10-app.com/support/thanks?OG-CustomerID=1234567&OG-PaymentID=987654321&OG-ExternalIdentifier=abc&OG-DocumentNumber=40001";
+    expect(scrubSensitiveUrl(returned)).toBe("https://ten10-app.com/support/thanks");
+    expect(scrubSensitiveUrl("https://ten10-app.com/support/thanks/?OG-PaymentID=1")).toBe(
+      "https://ten10-app.com/support/thanks"
+    );
+    expect(scrubSensitiveUrl("/support/thanks?OG-PaymentID=987654321")).toBe("/support/thanks");
+  });
+
+  it("redacts SUMIT OG-* params on any other URL", () => {
+    expect(
+      scrubSensitiveUrl("https://ten10-app.com/about?OG-PaymentID=987654321&tab=info&og-customerid=55")
+    ).toBe("https://ten10-app.com/about?OG-PaymentID=[REDACTED]&tab=info&og-customerid=[REDACTED]");
+    const url = "https://ten10-app.com/?blog-id=7";
+    expect(scrubSensitiveUrl(url)).toBe(url);
+  });
+
   it("returns an empty string for nullish or non-string input", () => {
     expect(scrubSensitiveUrl(null)).toBe("");
     expect(scrubSensitiveUrl(undefined)).toBe("");

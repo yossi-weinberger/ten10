@@ -29,7 +29,8 @@ import { removeStaticPreloader } from "./lib/staticPreloader";
 // Clean up any stale service workers in Tauri environment
 unregisterServiceWorkersInTauri();
 
-// Takbull appends the card token and last four digits to the return URL.
+// Payment providers append payment details to the return URL (Takbull: card
+// token and last four digits; SUMIT: OG-PaymentID, OG-CustomerID and similar).
 // Remove them before PostHog or Vercel read `location`.
 stripSupportReturnFromAddressBar();
 
