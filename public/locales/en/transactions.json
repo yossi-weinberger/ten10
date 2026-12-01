@@ -156,7 +156,7 @@
       "reset": "Reset",
       "cancel": "Cancel",
       "donateToInstitute": "Support Ten10",
-      "donateTooltip": "Support for running the site, including development and maintenance, can be from ma'aser funds. A monthly standing order is also possible."
+      "donateTooltip": "Support for running the site, including development and maintenance, can be from ma'aser funds."
     },
     "messages": {
       "success": "Transaction added successfully",
