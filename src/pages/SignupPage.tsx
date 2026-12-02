@@ -20,6 +20,8 @@ import {
 } from "@/components/ui/card";
 import { AuthLayout } from "@/components/layout/AuthLayout";
 import { trackProductEvent } from "@/lib/analytics/productAnalytics";
+import { trackAuthError } from "@/lib/analytics/authErrorEvents";
+import { getFirstTouchUtmProperties } from "@/lib/analytics/firstTouchUtm";
 import { BrandInlineSpinner } from "@/components/brand/BrandInlineSpinner";
 
 const SignupPage: React.FC = () => {
@@ -58,6 +60,7 @@ const SignupPage: React.FC = () => {
       sessionStorage.setItem("forceDbFetchOnLoad", "true");
     } catch (error: any) {
       logger.error("Error signing up with Google:", error);
+      trackAuthError("signup", "google", error);
       toast.error(
         error.error_description ||
           error.message ||
@@ -113,6 +116,7 @@ const SignupPage: React.FC = () => {
         trackProductEvent("signup_completed", {
           method: "email",
           requires_email_confirm: false,
+          ...getFirstTouchUtmProperties(),
         });
         navigate({ to: "/" });
       } else if (data.user) {
@@ -120,6 +124,7 @@ const SignupPage: React.FC = () => {
         trackProductEvent("signup_completed", {
           method: "email",
           requires_email_confirm: true,
+          ...getFirstTouchUtmProperties(),
         });
         setEmail("");
         setPassword("");
@@ -131,6 +136,7 @@ const SignupPage: React.FC = () => {
       }
     } catch (error: any) {
       logger.error("Error signing up:", error);
+      trackAuthError("signup", "email", error);
       toast.error(
         error.error_description ||
           error.message ||

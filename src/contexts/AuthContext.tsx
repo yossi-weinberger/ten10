@@ -18,6 +18,7 @@ import { PreferencesSyncService } from "@/lib/services/preferences-sync.service"
 import { resetPostHogUser } from "@/lib/analytics/posthogClient";
 import { syncPostHogUserIdentity } from "@/lib/analytics/posthogIdentity.service";
 import { trackProductEvent } from "@/lib/analytics/productAnalytics";
+import { trackOAuthSignupIfNew } from "@/lib/analytics/signupTracking";
 import { clearAiAccessCache } from "@/lib/ai/ai-access-cache";
 import { clearSharedIntake } from "@/lib/ai/share-target";
 import { useCalendarPreview } from "@/lib/calendar/calendar-preview";
@@ -65,6 +66,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         lastAuthedUserIdRef.current = initialUser?.id ?? null;
         initialSessionResolvedRef.current = true;
         if (initialUser) {
+          // An OAuth return lands here already signed in (the session is read
+          // from the callback URL during init), so a new Google user is
+          // recognised here as well as on the SIGNED_IN event below.
+          trackOAuthSignupIfNew(initialUser);
           void syncPostHogUserIdentity(initialUser, i18n.language);
         }
         setLoading(false);
@@ -110,6 +115,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
               newAuthStateSession?.user?.app_metadata?.provider ?? "email";
             trackProductEvent("login_completed", { method: String(provider) });
           }
+
+          trackOAuthSignupIfNew(newCurrentUser);
 
           if (lastAuthedUserIdRef.current !== newCurrentUser.id) {
             void syncPostHogUserIdentity(newCurrentUser, i18n.language);

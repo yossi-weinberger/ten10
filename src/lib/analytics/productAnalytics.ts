@@ -1,5 +1,8 @@
 import posthog from "posthog-js";
-import { isPostHogSupported } from "@/lib/analytics/posthogClient";
+import {
+  getEnvironmentType,
+  isPostHogSupported,
+} from "@/lib/analytics/posthogClient";
 
 export type ProductAnalyticsEvent =
   | "transaction_created"
@@ -25,6 +28,7 @@ export type ProductAnalyticsEvent =
   | "transaction_import_failed"
   | "signup_completed"
   | "login_completed"
+  | "auth_error"
   | "login_learn_more_clicked"
   | "logout_completed"
   | "password_reset_requested"
@@ -58,6 +62,8 @@ export function trackProductEvent(
   properties: ProductAnalyticsProperties = {}
 ) {
   if (!isPostHogSupported()) return;
+  // Same rule as capturePostHogEvent: only the production host reports events.
+  if (getEnvironmentType() !== "prod") return;
 
   posthog.capture(event, {
     platform: "web",

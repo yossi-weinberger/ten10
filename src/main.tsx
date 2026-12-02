@@ -13,9 +13,12 @@ import posthog from "posthog-js";
 import { PostHogProvider } from "posthog-js/react";
 import {
   capturePostHogPageview,
+  getEnvironmentType,
   initPostHog,
   isPostHogSupported,
 } from "./lib/analytics/posthogClient";
+import { captureFirstTouchUtm } from "./lib/analytics/firstTouchUtm";
+import { trackAuthCallbackError } from "./lib/analytics/authErrorEvents";
 import {
   scrubSensitiveUrl,
   stripSupportReturnFromAddressBar,
@@ -49,7 +52,11 @@ registerSW({
 });
 
 if (isPostHogSupported()) {
+  // Read the landing URL's UTM tags and any auth-callback error before the
+  // router navigates away; both only run on the production host.
+  if (getEnvironmentType() === "prod") captureFirstTouchUtm();
   initPostHog();
+  trackAuthCallbackError();
   capturePostHogPageview();
   router.subscribe("onResolved", capturePostHogPageview);
 }
