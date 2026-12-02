@@ -53,7 +53,9 @@ registerSW({
 
 if (isPostHogSupported()) {
   // Read the landing URL's UTM tags and any auth-callback error before the
-  // router navigates away; both only run on the production host.
+  // router navigates away. trackAuthCallbackError must run against the raw
+  // URL, before capturePostHogPageview scrubs error/error_code/
+  // error_description out of $current_url.
   if (getEnvironmentType() === "prod") captureFirstTouchUtm();
   initPostHog();
   trackAuthCallbackError();

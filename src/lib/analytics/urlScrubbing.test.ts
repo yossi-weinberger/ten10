@@ -85,4 +85,35 @@ describe("scrubSensitiveUrl", () => {
     expect(scrubSensitiveUrl(undefined)).toBe("");
     expect(scrubSensitiveUrl("")).toBe("");
   });
+
+  it("redacts OAuth callback error, error_code and error_description in the query", () => {
+    const url =
+      "https://ten10-app.com/?error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired&utm_source=whatsapp";
+    const scrubbed = scrubSensitiveUrl(url);
+
+    expect(scrubbed).toBe(
+      "https://ten10-app.com/?error=[REDACTED]&error_code=[REDACTED]&error_description=[REDACTED]&utm_source=whatsapp"
+    );
+    expect(scrubbed).not.toContain("access_denied");
+    expect(scrubbed).not.toContain("otp_expired");
+    expect(scrubbed).not.toContain("Email+link");
+  });
+
+  it("redacts the same OAuth error params in the fragment", () => {
+    const url =
+      "https://ten10-app.com/#error=server_error&error_description=Unable+to+exchange+external+code&error_code=unexpected_failure";
+    const scrubbed = scrubSensitiveUrl(url);
+
+    expect(scrubbed).toBe(
+      "https://ten10-app.com/#error=[REDACTED]&error_description=[REDACTED]&error_code=[REDACTED]"
+    );
+    expect(scrubbed).not.toContain("server_error");
+    expect(scrubbed).not.toContain("Unable+to+exchange");
+    expect(scrubbed).not.toContain("unexpected_failure");
+  });
+
+  it("does not partial-match error inside a longer, unrelated parameter name", () => {
+    const url = "https://ten10-app.com/?error_ref=keepme&fatal_error=keepme";
+    expect(scrubSensitiveUrl(url)).toBe(url);
+  });
 });

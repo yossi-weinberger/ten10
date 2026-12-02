@@ -10,6 +10,7 @@ import {
   trackAuthCallbackError,
   trackAuthError,
 } from "./authErrorEvents";
+import { scrubSensitiveUrl } from "./urlScrubbing";
 
 const EMAIL = "someone@example.com";
 
@@ -138,5 +139,28 @@ describe("auth callback errors", () => {
       trackAuthCallbackError({ search: `?error_code=${encodeURIComponent(EMAIL)}`, hash: "" })
     ).toBe(false);
     expect(trackProductEvent).not.toHaveBeenCalled();
+  });
+
+  it("reads the error code from the raw URL; scrubbing only redacts the PostHog URL string", () => {
+    const raw =
+      "https://ten10-app.com/?error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+for+someone@example.com";
+    const parsed = new URL(raw);
+
+    const reported = trackAuthCallbackError({ search: parsed.search, hash: parsed.hash });
+    expect(reported).toBe(true);
+    expect(trackProductEvent).toHaveBeenCalledWith("auth_error", {
+      screen: "callback",
+      method: "oauth",
+      error_code: "otp_expired",
+      error_name: "AuthCallbackError",
+    });
+
+    const forPostHog = scrubSensitiveUrl(raw);
+    expect(forPostHog).toBe(
+      "https://ten10-app.com/?error=[REDACTED]&error_code=[REDACTED]&error_description=[REDACTED]"
+    );
+    expect(forPostHog).not.toContain("otp_expired");
+    expect(forPostHog).not.toContain("access_denied");
+    expect(forPostHog).not.toContain("someone@example.com");
   });
 });
