@@ -261,6 +261,7 @@ describe("initPostHog", () => {
       autocapture: true,
       disable_session_recording: false,
       disable_surveys: false,
+      disable_capture_url_hashes: true,
     }));
     
     // Prod must NOT set these keys (so remote config controls them)
@@ -284,6 +285,7 @@ describe("initPostHog", () => {
       capture_dead_clicks: false,
       capture_performance: false,
       capture_heatmaps: false,
+      disable_capture_url_hashes: true,
     }));
     expect(posthog.register).toHaveBeenCalledWith({ env: "preview" });
   });
@@ -323,6 +325,58 @@ describe("initPostHog", () => {
     const beforeSend = initCall[1].before_send;
     const mockEvent = { event: "$pageview", properties: {} };
     expect(beforeSend(mockEvent)).toBeTruthy();
+  });
+
+  it("prod before_send redacts tokens and error params on session-entry, $set and $set_once URLs", () => {
+    mockWindow("ten10-app.com");
+    initPostHog();
+    const initCall = vi.mocked(posthog.init).mock.calls[0];
+    const beforeSend = initCall[1]?.before_send;
+    if (typeof beforeSend !== "function") {
+      throw new Error("expected before_send to be a function");
+    }
+
+    const tokenUrl =
+      "https://ten10-app.com/#access_token=eyJhbGciOi.SECRET.abc&refresh_token=r3fr3sh-secret";
+    const errorUrl =
+      "https://ten10-app.com/?error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid";
+
+    const event = {
+      event: "$pageview",
+      properties: {
+        $current_url: tokenUrl,
+        $session_entry_url: tokenUrl,
+        $session_entry_referrer: errorUrl,
+        $initial_current_url: tokenUrl,
+        $set_once: { $initial_current_url: errorUrl },
+      },
+      $set: { $current_url: tokenUrl },
+      $set_once: { $initial_current_url: tokenUrl, $initial_referrer: errorUrl },
+    };
+
+    expect(beforeSend(event as never)).toBe(event);
+
+    const secretSurfaces = [
+      event.properties.$current_url,
+      event.properties.$session_entry_url,
+      event.properties.$session_entry_referrer,
+      event.properties.$initial_current_url,
+      event.properties.$set_once.$initial_current_url,
+      event.$set.$current_url,
+      event.$set_once.$initial_current_url,
+      event.$set_once.$initial_referrer,
+    ];
+    for (const value of secretSurfaces) {
+      expect(value).toContain("[REDACTED]");
+      expect(value).not.toContain("eyJhbGciOi.SECRET.abc");
+      expect(value).not.toContain("r3fr3sh-secret");
+      expect(value).not.toContain("Email+link");
+      expect(value).not.toContain("otp_expired");
+      expect(value).not.toContain("access_denied");
+    }
+    expect(event.properties.$session_entry_url).toContain("access_token=[REDACTED]");
+    expect(event.$set_once.$initial_current_url).toContain("refresh_token=[REDACTED]");
+    expect(event.properties.$session_entry_referrer).toContain("error_description=[REDACTED]");
   });
 });
 

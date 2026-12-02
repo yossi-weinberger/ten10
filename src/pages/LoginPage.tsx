@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/card";
 import { AuthLayout } from "@/components/layout/AuthLayout";
 import { BrandInlineSpinner } from "@/components/brand/BrandInlineSpinner";
+import { trackAuthError } from "@/lib/analytics/authErrorEvents";
 
 const LoginPage: React.FC = () => {
   const { platform } = usePlatform();
@@ -59,6 +60,7 @@ const LoginPage: React.FC = () => {
       navigate({ to: "/" });
     } catch (error: any) {
       logger.error("Error logging in with password:", error);
+      trackAuthError("login", "password", error);
       toast.error(getAuthErrorMessage(error));
     } finally {
       setLoadingPassword(false);
@@ -87,6 +89,7 @@ const LoginPage: React.FC = () => {
       sessionStorage.setItem("forceDbFetchOnLoad", "true");
     } catch (error: any) {
       logger.error("Error logging in with Google:", error);
+      trackAuthError("login", "google", error);
       toast.error(
         error.error_description ||
           error.message ||
@@ -120,6 +123,7 @@ const LoginPage: React.FC = () => {
       await request;
     } catch (error) {
       logger.error("Error sending magic link:", error);
+      trackAuthError("login", "magic_link", error);
     } finally {
       setLoadingMagicLink(false);
     }

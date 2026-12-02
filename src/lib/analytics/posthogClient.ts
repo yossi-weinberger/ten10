@@ -28,10 +28,12 @@ const BENIGN_ERROR_MESSAGES = [
 ];
 
 /**
- * URL-valued event properties that can carry the OAuth callback fragment
- * (`#access_token=…&refresh_token=…`) into pageviews and session-recording
- * metadata. We scrub these on every outgoing event as a defence-in-depth layer
- * behind the explicit scrubbing at each capture site.
+ * URL-valued properties that can carry the OAuth callback fragment
+ * (`#access_token=…&refresh_token=…`) or `error_description` into pageviews,
+ * session-entry metadata, person `$set`/`$set_once`, and session recordings.
+ * We scrub these on every outgoing event as a defence-in-depth layer behind
+ * the explicit scrubbing at each capture site, and behind
+ * `disable_capture_url_hashes` (which only drops the hash, not the query).
  */
 const URL_PROPERTY_KEYS = [
   "$current_url",
@@ -39,23 +41,42 @@ const URL_PROPERTY_KEYS = [
   "$initial_current_url",
   "$initial_referrer",
   "$pathname",
+  "$initial_pathname",
+  "$session_entry_url",
+  "$session_entry_referrer",
+  "$session_entry_pathname",
 ] as const;
+
+function isPropertyMap(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Redacts known URL-valued keys on a property bag, and one level of `$set`/`$set_once`. */
+function scrubUrlValueMap(properties: Record<string, unknown>): void {
+  for (const key of URL_PROPERTY_KEYS) {
+    const value = properties[key];
+    if (typeof value === "string" && value.length > 0) {
+      properties[key] = scrubSensitiveUrl(value);
+    }
+  }
+  for (const nested of ["$set", "$set_once"] as const) {
+    const bag = properties[nested];
+    if (isPropertyMap(bag)) scrubUrlValueMap(bag);
+  }
+}
 
 /**
  * Redacts authentication material from any URL-valued properties on the event.
  * Runs for all events (including `$snapshot`, which sets the recording's start
  * URL) so credentials never reach PostHog regardless of the capture path.
+ * posthog-js also places `$initial_current_url` on the event-level `$set_once`
+ * (and `$session_entry_url` on `properties`), so both surfaces are scrubbed.
  */
 function scrubUrlProperties(event: CaptureResult | null): CaptureResult | null {
-  if (!event?.properties) return event;
-
-  for (const key of URL_PROPERTY_KEYS) {
-    const value = event.properties[key];
-    if (typeof value === "string" && value.length > 0) {
-      event.properties[key] = scrubSensitiveUrl(value);
-    }
-  }
-
+  if (!event) return event;
+  if (isPropertyMap(event.properties)) scrubUrlValueMap(event.properties);
+  if (isPropertyMap(event.$set)) scrubUrlValueMap(event.$set);
+  if (isPropertyMap(event.$set_once)) scrubUrlValueMap(event.$set_once);
   return event;
 }
 
@@ -153,6 +174,9 @@ export function initPostHog(): void {
     api_host: import.meta.env.VITE_PUBLIC_POSTHOG_HOST,
     person_profiles: "identified_only",
     capture_pageview: false,
+    // Drop #fragments (access_token, refresh_token) at the SDK. Query params
+    // such as error_description are still scrubbed in before_send below.
+    disable_capture_url_hashes: true,
     // Preview: disable all auto-capture so no events leave the browser
     capture_pageleave: isProd,
     capture_exceptions: isProd,

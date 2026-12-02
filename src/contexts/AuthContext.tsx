@@ -18,6 +18,10 @@ import { PreferencesSyncService } from "@/lib/services/preferences-sync.service"
 import { resetPostHogUser } from "@/lib/analytics/posthogClient";
 import { syncPostHogUserIdentity } from "@/lib/analytics/posthogIdentity.service";
 import { trackProductEvent } from "@/lib/analytics/productAnalytics";
+import {
+  clearSignupTracking,
+  trackOAuthSignupIfNew,
+} from "@/lib/analytics/signupTracking";
 import { clearAiAccessCache } from "@/lib/ai/ai-access-cache";
 import { clearSharedIntake } from "@/lib/ai/share-target";
 import { useCalendarPreview } from "@/lib/calendar/calendar-preview";
@@ -29,6 +33,16 @@ interface AuthContextType {
   user: SupabaseUser | null;
   loading: boolean;
   signOut: () => Promise<void>;
+}
+
+
+/** Analytics must never break sign-in or sign-out. */
+function runAuthAnalytics(action: () => void): void {
+  try {
+    action();
+  } catch {
+    // Swallow: a PostHog failure must not skip session bookkeeping.
+  }
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -65,6 +79,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         lastAuthedUserIdRef.current = initialUser?.id ?? null;
         initialSessionResolvedRef.current = true;
         if (initialUser) {
+          // An OAuth return lands here already signed in (the session is read
+          // from the callback URL during init), so a new Google user is
+          // recognised here as well as on the SIGNED_IN event below.
+          runAuthAnalytics(() => {
+            trackOAuthSignupIfNew(initialUser);
+          });
           void syncPostHogUserIdentity(initialUser, i18n.language);
         }
         setLoading(false);
@@ -90,9 +110,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           void clearSharedIntake().catch(() => undefined);
           clearAiAccessCache();
           if (lastAuthedUserIdRef.current != null) {
-            trackProductEvent("logout_completed");
-            resetPostHogUser();
+            runAuthAnalytics(() => {
+              trackProductEvent("logout_completed");
+              resetPostHogUser();
+            });
           }
+          clearSignupTracking();
           lastAuthedUserIdRef.current = null;
         } else if (
           newCurrentUser &&
@@ -108,8 +131,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           if (isFreshLogin) {
             const provider =
               newAuthStateSession?.user?.app_metadata?.provider ?? "email";
-            trackProductEvent("login_completed", { method: String(provider) });
+            runAuthAnalytics(() => {
+              trackProductEvent("login_completed", { method: String(provider) });
+            });
           }
+
+          runAuthAnalytics(() => {
+            trackOAuthSignupIfNew(newCurrentUser);
+          });
 
           if (lastAuthedUserIdRef.current !== newCurrentUser.id) {
             void syncPostHogUserIdentity(newCurrentUser, i18n.language);

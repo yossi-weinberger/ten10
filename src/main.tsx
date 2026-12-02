@@ -13,9 +13,9 @@ import posthog from "posthog-js";
 import { PostHogProvider } from "posthog-js/react";
 import {
   capturePostHogPageview,
-  initPostHog,
   isPostHogSupported,
 } from "./lib/analytics/posthogClient";
+import { bootstrapAnalytics } from "./lib/analytics/bootstrapAnalytics";
 import {
   scrubSensitiveUrl,
   stripSupportReturnFromAddressBar,
@@ -48,9 +48,8 @@ registerSW({
   },
 });
 
+bootstrapAnalytics();
 if (isPostHogSupported()) {
-  initPostHog();
-  capturePostHogPageview();
   router.subscribe("onResolved", capturePostHogPageview);
 }
 

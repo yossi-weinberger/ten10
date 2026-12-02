@@ -14,6 +14,12 @@ import { SUPPORT_FAILED_PATH, SUPPORT_THANKS_PATH } from "@/lib/support-payment"
  * We redact by parameter name in both the query string and the fragment, which
  * keeps legitimate routing/anchor data intact while stripping the secrets.
  *
+ * A failed OAuth or email-link callback can also land with `error`,
+ * `error_code` and `error_description` in the query or the fragment. The
+ * description is human-readable text, so it is redacted from PostHog URL
+ * properties. `trackAuthCallbackError` still reads the raw URL first and
+ * reports only the machine code.
+ *
  * Payment return URLs carry payment details. Takbull appended the order, the
  * card token, the last four digits and the token expiry; SUMIT appends
  * OG-PaymentID, OG-CustomerID, OG-ExternalIdentifier and similar OG-* params.
@@ -37,6 +43,9 @@ const SENSITIVE_URL_PARAMS = [
   "email",
   "otp",
   "password",
+  "error_description",
+  "error_code",
+  "error",
 ];
 
 /** SUMIT's return params (OG-PaymentID, OG-CustomerID, ...), as a regex fragment. */
