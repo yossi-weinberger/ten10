@@ -8,6 +8,7 @@ vi.mock("@/lib/analytics/productAnalytics", () => ({ trackProductEvent }));
 
 import { captureFirstTouchUtm } from "./firstTouchUtm";
 import {
+  clearSignupTracking,
   resetSignupTrackingForTests,
   trackOAuthSignupIfNew,
 } from "./signupTracking";
@@ -110,5 +111,40 @@ describe("trackOAuthSignupIfNew", () => {
       first_touch_utm_medium: "status",
       first_touch_utm_campaign: "status_2026",
     });
+  });
+
+  it("expires the localStorage de-dupe record after 15 minutes", () => {
+    const first = makeUser({ id: "user-expire" });
+    trackOAuthSignupIfNew(first, NOW);
+    expect(JSON.parse(window.localStorage.getItem("ten10_signup_tracked") ?? "{}").id).toBe(
+      "user-expire"
+    );
+
+    resetSignupTrackingForTests();
+    const laterNow = NOW + 16 * 60 * 1000;
+    const later = makeUser({ id: "user-later", createdAt: laterNow - 1_000 });
+    expect(trackOAuthSignupIfNew(later, laterNow)).toBe(true);
+    expect(JSON.parse(window.localStorage.getItem("ten10_signup_tracked") ?? "{}").id).toBe(
+      "user-later"
+    );
+  });
+
+  it("clearSignupTracking removes the record and leftover per-user keys", () => {
+    const user = makeUser({ id: "user-clear" });
+    trackOAuthSignupIfNew(user, NOW);
+    window.localStorage.setItem("ten10_signup_tracked:legacy-id", "1");
+
+    clearSignupTracking();
+
+    expect(window.localStorage.getItem("ten10_signup_tracked")).toBeNull();
+    expect(window.localStorage.getItem("ten10_signup_tracked:legacy-id")).toBeNull();
+    expect(trackOAuthSignupIfNew(user, NOW)).toBe(true);
+  });
+
+  it("does not throw when analytics itself fails", () => {
+    trackProductEvent.mockImplementationOnce(() => {
+      throw new Error("posthog down");
+    });
+    expect(() => trackOAuthSignupIfNew(makeUser({ id: "user-throw" }), NOW)).not.toThrow();
   });
 });

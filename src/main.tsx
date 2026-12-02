@@ -13,12 +13,9 @@ import posthog from "posthog-js";
 import { PostHogProvider } from "posthog-js/react";
 import {
   capturePostHogPageview,
-  getEnvironmentType,
-  initPostHog,
   isPostHogSupported,
 } from "./lib/analytics/posthogClient";
-import { captureFirstTouchUtm } from "./lib/analytics/firstTouchUtm";
-import { trackAuthCallbackError } from "./lib/analytics/authErrorEvents";
+import { bootstrapAnalytics } from "./lib/analytics/bootstrapAnalytics";
 import {
   scrubSensitiveUrl,
   stripSupportReturnFromAddressBar,
@@ -51,15 +48,8 @@ registerSW({
   },
 });
 
+bootstrapAnalytics();
 if (isPostHogSupported()) {
-  // Read the landing URL's UTM tags and any auth-callback error before the
-  // router navigates away. trackAuthCallbackError must run against the raw
-  // URL, before capturePostHogPageview scrubs error/error_code/
-  // error_description out of $current_url.
-  if (getEnvironmentType() === "prod") captureFirstTouchUtm();
-  initPostHog();
-  trackAuthCallbackError();
-  capturePostHogPageview();
   router.subscribe("onResolved", capturePostHogPageview);
 }
 

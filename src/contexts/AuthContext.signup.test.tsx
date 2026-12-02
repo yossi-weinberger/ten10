@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import type { ReactNode } from "react";
 import { act, render } from "@testing-library/react";
 import type { User } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -51,7 +52,7 @@ vi.mock("@/lib/calendar/calendar-preview", () => ({
   useCalendarPreview: { getState: () => ({ clearPreview: () => {} }) },
 }));
 
-import { AuthProvider } from "./AuthContext";
+import { AuthProvider, useAuth } from "./AuthContext";
 import { resetSignupTrackingForTests } from "@/lib/analytics/signupTracking";
 
 function makeUser(id: string, provider: string, ageMs: number, signedInAgainMs = 0): User {
@@ -72,10 +73,10 @@ async function emit(event: string, user: User | null) {
   });
 }
 
-async function mountWithInitialSession(user: User | null) {
+async function mountWithInitialSession(user: User | null, child: ReactNode = null) {
   auth.initialSession = user ? { user } : null;
   await act(async () => {
-    render(<AuthProvider>{null}</AuthProvider>);
+    render(<AuthProvider>{child}</AuthProvider>);
   });
 }
 
@@ -124,5 +125,33 @@ describe("AuthProvider signup_completed for OAuth sign-ups", () => {
     await emit("SIGNED_IN", user);
 
     expect(signupCalls()).toHaveLength(0);
+  });
+
+  it("does not let a throwing analytics call break sign-in bookkeeping", async () => {
+    trackProductEvent.mockImplementation(() => {
+      throw new Error("posthog down");
+    });
+    let loading: boolean | undefined;
+    function Probe() {
+      loading = useAuth().loading;
+      return null;
+    }
+
+    const user = makeUser("g-throw", "google", 2_000);
+    await expect(mountWithInitialSession(user, <Probe />)).resolves.toBeUndefined();
+    expect(loading).toBe(false);
+
+    await expect(emit("SIGNED_IN", user)).resolves.toBeUndefined();
+    expect(loading).toBe(false);
+  });
+
+  it("clears the signup de-dupe record on sign-out", async () => {
+    const user = makeUser("g-signout", "google", 2_000);
+    await mountWithInitialSession(user);
+    expect(signupCalls()).toHaveLength(1);
+    expect(window.localStorage.getItem("ten10_signup_tracked")).toBeTruthy();
+
+    await emit("SIGNED_OUT", null);
+    expect(window.localStorage.getItem("ten10_signup_tracked")).toBeNull();
   });
 });

@@ -113,19 +113,27 @@ const SignupPage: React.FC = () => {
         } else {
           toast.success(t("signup.toasts.signupSuccess"));
         }
-        trackProductEvent("signup_completed", {
-          method: "email",
-          requires_email_confirm: false,
-          ...getFirstTouchUtmProperties(),
-        });
+        try {
+          trackProductEvent("signup_completed", {
+            method: "email",
+            requires_email_confirm: false,
+            ...getFirstTouchUtmProperties(),
+          });
+        } catch {
+          // Analytics must never break the sign-up flow.
+        }
         navigate({ to: "/" });
       } else if (data.user) {
         toast.success(t("signup.toasts.signupCompleteEmailConfirm"));
-        trackProductEvent("signup_completed", {
-          method: "email",
-          requires_email_confirm: true,
-          ...getFirstTouchUtmProperties(),
-        });
+        try {
+          trackProductEvent("signup_completed", {
+            method: "email",
+            requires_email_confirm: true,
+            ...getFirstTouchUtmProperties(),
+          });
+        } catch {
+          // Analytics must never break the sign-up flow.
+        }
         setEmail("");
         setPassword("");
         setConfirmPassword("");

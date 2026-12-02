@@ -93,6 +93,23 @@ describe("auth_error capture", () => {
 
     expect(() => trackAuthError("login", "google", new Error("x"))).not.toThrow();
   });
+
+  it("keeps a known auth code and maps a well-formed unknown code to other", () => {
+    expect(
+      sanitizeAuthError({ name: "AuthApiError", code: "otp_expired", status: 403 })
+    ).toEqual({
+      error_code: "otp_expired",
+      error_name: "AuthApiError",
+      http_status: 403,
+    });
+    expect(
+      sanitizeAuthError({ name: "AuthApiError", code: "john_smith", status: 400 })
+    ).toEqual({
+      error_code: "other",
+      error_name: "AuthApiError",
+      http_status: 400,
+    });
+  });
 });
 
 describe("auth callback errors", () => {
@@ -101,7 +118,7 @@ describe("auth callback errors", () => {
   });
 
   it("reports only the error code from a query-string callback", () => {
-    const reported = trackAuthCallbackError({
+    const reported = trackAuthCallbackError({ pathname: "/",
       search: `?error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+for+${EMAIL}`,
       hash: "",
     });
@@ -117,7 +134,7 @@ describe("auth callback errors", () => {
   });
 
   it("reads the error from the URL fragment and falls back to the OAuth error name", () => {
-    const reported = trackAuthCallbackError({
+    const reported = trackAuthCallbackError({ pathname: "/",
       search: "",
       hash: "#error=server_error&error_description=Unable+to+exchange+external+code",
     });
@@ -127,16 +144,16 @@ describe("auth callback errors", () => {
   });
 
   it("does nothing for a normal URL or a session fragment", () => {
-    expect(trackAuthCallbackError({ search: "?utm_source=x", hash: "" })).toBe(false);
+    expect(trackAuthCallbackError({ pathname: "/", search: "?utm_source=x", hash: "" })).toBe(false);
     expect(
-      trackAuthCallbackError({ search: "", hash: "#access_token=abc&refresh_token=def" })
+      trackAuthCallbackError({ pathname: "/", search: "", hash: "#access_token=abc&refresh_token=def" })
     ).toBe(false);
     expect(trackProductEvent).not.toHaveBeenCalled();
   });
 
   it("drops an error code that is not a plain machine code", () => {
     expect(
-      trackAuthCallbackError({ search: `?error_code=${encodeURIComponent(EMAIL)}`, hash: "" })
+      trackAuthCallbackError({ pathname: "/", search: `?error_code=${encodeURIComponent(EMAIL)}`, hash: "" })
     ).toBe(false);
     expect(trackProductEvent).not.toHaveBeenCalled();
   });
@@ -146,7 +163,7 @@ describe("auth callback errors", () => {
       "https://ten10-app.com/?error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+for+someone@example.com";
     const parsed = new URL(raw);
 
-    const reported = trackAuthCallbackError({ search: parsed.search, hash: parsed.hash });
+    const reported = trackAuthCallbackError({ pathname: "/", search: parsed.search, hash: parsed.hash });
     expect(reported).toBe(true);
     expect(trackProductEvent).toHaveBeenCalledWith("auth_error", {
       screen: "callback",
@@ -162,5 +179,66 @@ describe("auth callback errors", () => {
     expect(forPostHog).not.toContain("otp_expired");
     expect(forPostHog).not.toContain("access_denied");
     expect(forPostHog).not.toContain("someone@example.com");
+  });
+
+  it("maps a well-formed unknown callback code to other and keeps a known code", () => {
+    expect(
+      trackAuthCallbackError({
+        pathname: "/",
+        search: "?error_code=john_smith",
+        hash: "",
+      })
+    ).toBe(true);
+    expect(capturedPayload().error_code).toBe("other");
+
+    trackProductEvent.mockClear();
+    expect(
+      trackAuthCallbackError({
+        pathname: "/",
+        search: "?error_code=otp_expired",
+        hash: "",
+      })
+    ).toBe(true);
+    expect(capturedPayload().error_code).toBe("otp_expired");
+  });
+
+  it("reads callback error params only on the auth callback paths", () => {
+    expect(
+      trackAuthCallbackError({
+        pathname: "/about",
+        search: "?error=access_denied&error_code=otp_expired",
+        hash: "",
+      })
+    ).toBe(false);
+    expect(
+      trackAuthCallbackError({
+        pathname: "/analytics",
+        search: "",
+        hash: "#error=server_error",
+      })
+    ).toBe(false);
+    expect(trackProductEvent).not.toHaveBeenCalled();
+
+    expect(
+      trackAuthCallbackError({
+        pathname: "/login",
+        search: "?error=access_denied",
+        hash: "",
+      })
+    ).toBe(true);
+    expect(
+      trackAuthCallbackError({
+        pathname: "/signup/",
+        search: "?error_code=otp_expired",
+        hash: "",
+      })
+    ).toBe(true);
+    expect(
+      trackAuthCallbackError({
+        pathname: "/reset-password",
+        search: "?error=server_error",
+        hash: "",
+      })
+    ).toBe(true);
   });
 });
