@@ -1,10 +1,3 @@
-export const recurringFrequencyLabels: Record<string, string> = {
-  monthly: "חודשי",
-  weekly: "שבועי",
-  yearly: "שנתי",
-  daily: "יומי",
-};
-
 export const recurringStatusBadgeColors: { [key: string]: string } = {
   active:
     "bg-green-100 text-green-800 border-green-200 dark:bg-green-900/50 dark:text-green-300 dark:border-green-700",
