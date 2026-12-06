@@ -1,6 +1,6 @@
 # Promo Film Playbook — teaching an agent to make code-rendered product films
 
-As of 2 December 2026. Distilled from the TEN10 promo film (Hebrew + English, 16:9 + native 9:16),
+As of 6 December 2026. Distilled from the TEN10 promo film (Hebrew + English, 16:9 + native 9:16),
 made September–October 2026. The reference implementation is `promo-video/` in this repository.
 
 **How to use it with Grok:** paste section 1 into the bot's instructions (or its skill's main file) and
@@ -33,7 +33,8 @@ Non-negotiables
    pronunciation (vowel points, brand name spelled phonetically) and voice-direction tags.
 8. Work in small, reviewable steps: asset audit, style frames, a 20–30 s motion prototype, the full
    film. Every review round ships stills or a contact sheet plus the rendered files.
-9. Before saying something is done, check it: render stills at the risky moments and look at them.
+9. Before saying something is done, check it: render stills at the risky moments and look at them;
+   for a voiced cut, transcribe the narration and diff it against the script.
 10. Never ask the client to paste API keys in chat. Keys live in environment variables.
 
 Before starting, ask the client for:
@@ -345,34 +346,57 @@ that would land on a keyword's onset to about 140 ms before the word, so effects
 
 ### Music
 
-- Generate it in code (numpy) or use a licensed track through the same mix path.
-- Fit the tempo so bar lines land on the big anchors (the logo reveal, the brand name). Sections follow
-  the film's chapters; risers lead into reveals; an impact lands on the logo.
+- **Default: the code-generated score** (numpy). Fit the tempo so bar lines land on the big anchors (the
+  logo reveal, the brand name). Sections follow the film's chapters; risers lead into reveals; an impact
+  lands on the logo. The project owns it outright.
 - The first, calm bed was "sleepy". The approved score: kick, clap, hats, bass, plucks, a lead, a
   supersaw pad pumped about 9 dB like a sidechain, rendered at −20 LUFS.
 - Regenerate the bed whenever the film's length changes (holds, new phrases). The sound stays the same;
   the sections move with the anchors.
+- **Suno has an official MCP server** (beta since 28 October 2026): `https://api.suno.com/mcp`. Add it as
+  a custom/remote MCP connector and sign in with a Suno account (access is by request; generations use
+  that account's credits). Use a Suno plan that grants commercial rights, and save the license terms
+  with the project.
+- API alternatives: ElevenLabs Music v2 (commercial rights depend on the plan) and Google Lyria 3.5
+  (Gemini API, paid tier). Lyria RealTime has no commercial license.
+- A generated or licensed track does not know the film's anchors. Detect its tempo, beats and sections,
+  then cut, loop or crossfade it so bar lines land on the big reveals and it ends with the film.
+  Re-edit it whenever the film's length changes. When exact sync matters more than style, keep the
+  code-generated score.
 
 ### Sound effects
 
-A small synthesized set (tap, whoosh, sweep, resolve, notify, impact), each peak-normalised to −6 dBFS.
-Cue gain about 0.3–0.6 for long sounds and 0.4–0.8 for short ticks.
+- Default: a small synthesized set (tap, whoosh, sweep, resolve, notify, impact), each peak-normalised
+  to −6 dBFS. Cue gain about 0.3–0.6 for long sounds and 0.4–0.8 for short ticks.
+- ElevenLabs SFX v3 (API since November 2026) can replace a sound. Keep each one short, trim its
+  silence, and peak-normalise it the same way.
 
 ### Narration (TTS)
 
-- One request per phrase, cached by a hash of (text, voice, model, settings), so changing one line costs
-  one line.
-- Hebrew needs a model that reads Hebrew well (TEN10 used ElevenLabs Eleven v4, directly or through
-  fal.ai). Add vowel points only to words the model misreads; full pointing reads worse.
+- **Which engine for Hebrew:** test Gemini 3.1 Flash TTS (`gemini-3.1-flash-tts-preview`) first. It won a
+  blind Hebrew TTS comparison in November 2026 with both a female (Kore) and a male (Charon) voice.
+  Gemini 3.8 Flash TTS and 3.8 Flash Lite TTS are close behind and cheaper (Lite is about a third of the
+  price). ElevenLabs v4, which TEN10 used (directly or through fal.ai), is a strong second: cleaner and
+  more styled, about 2.5× the price. xAI TTS lost to the leader. OpenAI `tts-1` / `gpt-4o-mini-tts`
+  shut down on 6 January 2027: do not build on them.
+- **Vowel points (nikud):** with ElevenLabs v4, pointing only the words it misreads worked best; full
+  pointing read worse. In the November comparison, full nikud from a diacritizer (DictaBERT), checked word
+  by word, improved most models, Gemini included. Test both on your own script.
 - Spell the brand phonetically for the voice (TEN10 → טֶן טֶן / "Ten Ten"; PDF → פי-די-אף).
-- Direction tags per phrase, matched to the moment: playful for the hook, wry for the complication,
-  sincere for the halacha and trust lines. For the brand name and slogan use warm, confident and calm.
-  "[proud, energetic]" made the closing "TEN10" sound over-excited and unlike an ad.
-- Keep `spoken.<lang>.json` to pronunciation and tags only. When the voice wording drifted from the
-  on-screen text, the client read it as transcription errors.
-- The voice must not announce something before it appears: the first "TEN10" was spoken about 1.9 s
-  before the logo finished building. Start the logo build earlier (a visual lead before the phrase) so the
-  last letter lands on the word, and give the previous line enough hold to be read first.
+- **Direction per phrase** (Gemini `SpeechMetadata.style`, ElevenLabs v4 audio tags), matched to the
+  moment: playful for the hook, wry for the complication, sincere for the halacha and trust lines. For
+  the brand name and slogan use warm, confident and calm. "[proud, energetic]" made the closing "TEN10"
+  sound over-excited and unlike an ad.
+- **One request per phrase**, cached by a hash of (text, voice, model, settings), so changing one line
+  costs one line. Trim each take's silence, join the takes with `pauseAfter + hold` gaps, and write the
+  exact phrase edges to a spans file.
+- **Same words on screen and in the voice.** Keep `spoken.<lang>.json` to pronunciation and tags only.
+  When the voice wording drifted from the on-screen text, the client read it as transcription errors.
+- **Check the read before rendering:** transcribe the finished narration (for example ElevenLabs Scribe
+  v3) and diff it against the script. Fix and regenerate any mispronounced, missing or changed word.
+- **A name is never spoken before it appears:** the first "TEN10" was spoken about 1.9 s before the logo
+  finished building. Start the logo build earlier (a visual lead before the phrase) so the last letter
+  lands on the word, and give the previous line enough hold to be read first.
 
 ### Mix targets
 
@@ -430,7 +454,8 @@ minutes. Render a range (`--from 12 --to 20`) for quick reviews.
    book, ring gone before the report prints).
 6. **RTL/LTR**: reading order, punctuation, currency, dates, mirrored layouts per language.
 7. **Numbers**: every figure matches `content.js` and the arithmetic holds.
-8. **Voice vs picture**: on-screen text equals the spoken words; names land when their visual completes.
+8. **Voice vs picture**: on-screen text equals the spoken words (diff a transcript of the narration
+   against the script); names land when their visual completes.
 9. **Audio**: loudness and true peak printed by the mix; the music ends with the film.
 10. **Length and end card**: lockup and URL held at least 3 s.
 
@@ -470,9 +495,9 @@ minutes. Render a range (`--from 12 --to 20`) for quick reviews.
 
 ## 12. What's new since October 2026
 
-Researched on 2 December 2026. The research could open only GitHub, PyPI and npm pages; items marked
-*(unverified)* come from search snippets and must be checked before you rely on them. Research on new
-voice, music and SFX models did not complete; section 9 reflects what was used in October.
+Researched 2–6 December 2026. The research could open only GitHub, PyPI and npm pages; items marked
+*(unverified)* come from search results and must be checked before you rely on them. Section 9 already
+applies the audio findings below.
 
 ### Grok and xAI
 
@@ -506,6 +531,32 @@ voice, music and SFX models did not complete; section 9 reflects what was used i
 
 No model was found with a published test of Hebrew text in frame. Keep every word on screen in the code
 layer.
+
+### Voice, music and sound effects
+
+- **Hebrew TTS comparison** (blind, published 18 Nov 2026): Gemini 3.1 Flash TTS with checked nikud won
+  in both voice genders (Kore 9 wins, 11 ties, 0 losses; Charon 2-3-0), about US$0.033 per 1,000
+  characters. Gemini 3.8 Flash TTS (US$0.015) and 3.8 Flash Lite TTS (US$0.010) tied with it; Lite was
+  named the best value. ElevenLabs v4 was unbeaten in direct votes but lost the tie-break to the leader
+  (US$0.08; "cleaner, brighter, a bit of style"; its male voice Brian "too flat for narration"). xAI TTS
+  (voice eve) and OpenAI gpt-audio-1.5 lost to the leader. Open models (Kokoro Hebrew, F5-TTS Hebrew v2,
+  Piper) were well behind.
+- **Gemini API**: Gemini 3.8 Flash TTS and 3.8 Flash Lite TTS added on 30 Sep; per-part style
+  instructions (`SpeechMetadata.style`, for example "excited, fast-paced") on 22 Sep; `lyria-3.5` music
+  model on 2 Oct. Lyria 3.5 is on the paid tier only and Lyria RealTime has no commercial license
+  *(both unverified)*.
+- **OpenAI audio**: custom voice creation (2 Oct), prompt-based voice creation (16 Oct), voice consent
+  management (21 Oct). `tts-1`, `tts-1-hd` and `gpt-4o-mini-tts` shut down on 6 January 2027.
+- **Suno MCP Beta** (28 Oct 2026) *(unverified: from several consistent news reports)*: Suno's first
+  official MCP server, `https://api.suno.com/mcp`, added as a custom connector with a Suno sign-in (no API
+  key, no local server). It creates songs, covers and mashups, saves them to the Suno library and uses the
+  account's credits. Officially supported in Claude, ChatGPT, Gemini, Cursor and Claude Code; other
+  clients can add it manually. Access is by request. Suno still has no public developer API and faces
+  lawsuits from record labels.
+- **ElevenLabs** *(unverified)*: SFX v3 in the API (2 Nov); Scribe v3 and Scribe v3 Live
+  speech-to-text (10 Nov, about 27% fewer word errors than v2, 102 languages); Music v2 (May 2026,
+  API about US$0.15 per minute, commercial rights by plan); model fine-tuning announced at its
+  11 Nov summit.
 
 ### Code-driven motion and rendering
 
@@ -546,7 +597,11 @@ layer.
 3. Adopt HyperFrames' determinism rules (BeginFrame capture, a pinned Docker image) or move to it.
 4. Try Mediabunny/WebCodecs encoding to cut render time.
 5. Read Remotion's RTL skill guidance for the Hebrew version.
-6. Package this playbook and the `promo-video/tools` scripts as a Grok Bot skill.
+6. A/B the Hebrew narration: Gemini 3.1 Flash TTS with checked nikud against ElevenLabs v4.
+7. Add a transcript-vs-script check (for example ElevenLabs Scribe v3) before every voiced render.
+8. If you want Suno, connect its MCP server and fit the track to the anchors; otherwise keep the
+   code-generated score.
+9. Package this playbook and the `promo-video/tools` scripts as a Grok Bot skill.
 
 ### Sources opened
 
@@ -558,6 +613,8 @@ layer.
 - Grok Build: <https://github.com/xai-org/grok-build>; Grok Bot skills (third party):
   <https://github.com/ai4all8/grok-bot-skills>
 - Google GenAI SDK changelog: <https://raw.githubusercontent.com/googleapis/python-genai/main/CHANGELOG.md>
+- Hebrew TTS Bake-off 11/26: <https://github.com/danielrosehill/Hebrew-TTS-Bakeoff-1126>
+- OpenAI speech models: <https://raw.githubusercontent.com/openai/openai-python/main/src/openai/types/audio/speech_model.py>
 - OpenAI Python changelog: <https://raw.githubusercontent.com/openai/openai-python/main/CHANGELOG.md>
 - Runway SDK changelog: <https://raw.githubusercontent.com/runwayml/sdk-python/main/CHANGELOG.md>
 - LTX-2: <https://github.com/Lightricks/LTX-2/releases>; Wan: <https://github.com/Wan-Video>;
@@ -572,3 +629,8 @@ layer.
   <https://github.com/greensock/gsap-skills>, <https://github.com/mrdoob/three.js/releases>,
   <https://github.com/redotvideo/revideo>, <https://github.com/microsoft/playwright/releases>,
   <https://raw.githubusercontent.com/FFmpeg/FFmpeg/master/Changelog>, <https://github.com/KyaniteLabs/kinocut>
+- Search results only (not opened): Suno MCP — <https://musically.com/2026/10/29/suno-launches-mcp-server-to-create-music-right-from-the-chat/>,
+  <https://glitchwire.com/news/suno-releases-official-mcp-server-letting-ai-assistants-generate-music-without-t/>;
+  ElevenLabs — <https://www.nocode.mba/ai-release-tracker/providers/elevenlabs>,
+  <https://nglobenews.com/en/article/us-elevenlabs-summit-elevenai-marketplace-2026-11-11>;
+  music licensing — <https://elevenlabs.io/eleven-music-api>, <https://soundgen.ai/ai-music-models>
