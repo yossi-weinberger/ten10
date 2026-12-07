@@ -25,6 +25,7 @@ import "./index.css";
 import "./lib/i18n";
 import { unregisterServiceWorkersInTauri } from "./lib/utils/serviceWorkerUtils";
 import { removeStaticPreloader } from "./lib/staticPreloader";
+import { DevAgentation } from "./components/dev/DevAgentation";
 
 // Clean up any stale service workers in Tauri environment
 unregisterServiceWorkersInTauri();
@@ -86,5 +87,6 @@ createRoot(document.getElementById("root")!).render(
     ) : (
       appTree
     )}
+    <DevAgentation />
   </StrictMode>
 );
