@@ -17,6 +17,7 @@ interface ImportMetaEnv {
   readonly VITE_G_ANALYTICS_ID: string;
   readonly VITE_PUBLIC_POSTHOG_PROJECT_TOKEN?: string;
   readonly VITE_PUBLIC_POSTHOG_HOST?: string;
+  readonly VITE_VERCEL_ENV?: string;
 }
 
 interface ImportMeta {
