@@ -306,17 +306,14 @@ pub struct AnalyticsRangeStats {
     pub non_tithe_donation_amount: f64,
 }
 
-#[tauri::command]
-pub fn get_desktop_analytics_range_stats(
-    db_state: State<'_, DbState>,
-    start_date: String,
-    end_date: String,
-) -> Result<AnalyticsRangeStats, String> {
-    let sql = format!(
+/// SQL for the combined range stats. `chomesh_amount` counts only income types
+/// (same set as `total_income`), so it can never exceed total income.
+fn analytics_range_stats_sql() -> String {
+    format!(
         "SELECT
            COALESCE(SUM(CASE WHEN ({income}) THEN amount ELSE 0 END), 0) AS total_income,
            COALESCE(SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END), 0) AS titheable_income,
-           COALESCE(SUM(CASE WHEN is_chomesh THEN amount ELSE 0 END),  0) AS chomesh_amount,
+           COALESCE(SUM(CASE WHEN is_chomesh AND ({income}) THEN amount ELSE 0 END),  0) AS chomesh_amount,
            COALESCE(SUM(CASE WHEN ({expense}) THEN amount ELSE 0 END), 0) AS total_expenses,
            COALESCE(SUM(CASE WHEN ({donation}) THEN amount ELSE 0 END), 0) AS total_donations,
            COALESCE(SUM(CASE WHEN type = 'non_tithe_donation' THEN amount ELSE 0 END), 0) AS non_tithe_donation_amount
@@ -325,7 +322,16 @@ pub fn get_desktop_analytics_range_stats(
         income = income_types_condition().trim_matches(|c| c == '(' || c == ')'),
         expense = expense_types_condition().trim_matches(|c| c == '(' || c == ')'),
         donation = donation_types_condition().trim_matches(|c| c == '(' || c == ')')
-    );
+    )
+}
+
+#[tauri::command]
+pub fn get_desktop_analytics_range_stats(
+    db_state: State<'_, DbState>,
+    start_date: String,
+    end_date: String,
+) -> Result<AnalyticsRangeStats, String> {
+    let sql = analytics_range_stats_sql();
 
     let conn_guard = db_state.0.lock().map_err(|e| e.to_string())?;
     conn_guard
@@ -423,5 +429,70 @@ mod all_time_sentinel_tests {
 
         assert_eq!(all_time, 8000.0);
         assert_eq!(from_1970, 4000.0);
+    }
+}
+
+#[cfg(test)]
+mod range_stats_chomesh_tests {
+    use super::analytics_range_stats_sql;
+    use rusqlite::{params, Connection};
+
+    fn setup() -> Connection {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE transactions (
+                id TEXT PRIMARY KEY,
+                date TEXT NOT NULL,
+                amount REAL NOT NULL,
+                type TEXT NOT NULL,
+                is_chomesh INTEGER
+            );",
+        )
+        .unwrap();
+        conn
+    }
+
+    fn insert(conn: &Connection, id: &str, amount: f64, tx_type: &str, is_chomesh: bool) {
+        conn.execute(
+            "INSERT INTO transactions (id, date, amount, type, is_chomesh)
+             VALUES (?1, '2026-12-01', ?2, ?3, ?4)",
+            params![id, amount, tx_type, is_chomesh],
+        )
+        .unwrap();
+    }
+
+    fn chomesh_and_income(conn: &Connection) -> (f64, f64) {
+        conn.query_row(
+            &analytics_range_stats_sql(),
+            params!["2026-12-01", "2026-12-31"],
+            |row| Ok((row.get::<_, f64>(2)?, row.get::<_, f64>(0)?)),
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn chomesh_amount_counts_only_income_types() {
+        let conn = setup();
+        insert(&conn, "income", 3400.0, "income", true);
+        insert(&conn, "donation", 180.0, "donation", true);
+        insert(&conn, "recognized", 50.0, "recognized-expense", true);
+        insert(&conn, "non_tithe", 25.0, "non_tithe_donation", true);
+        insert(&conn, "expense", 10.0, "expense", true);
+
+        let (chomesh, total_income) = chomesh_and_income(&conn);
+        assert_eq!(chomesh, 3400.0);
+        assert!(chomesh <= total_income);
+    }
+
+    #[test]
+    fn chomesh_amount_includes_exempt_income_and_ignores_unflagged_rows() {
+        let conn = setup();
+        insert(&conn, "income", 3400.0, "income", true);
+        insert(&conn, "exempt", 600.0, "exempt-income", true);
+        insert(&conn, "plain_income", 1000.0, "income", false);
+
+        let (chomesh, total_income) = chomesh_and_income(&conn);
+        assert_eq!(chomesh, 4000.0);
+        assert_eq!(total_income, 5000.0);
     }
 }
