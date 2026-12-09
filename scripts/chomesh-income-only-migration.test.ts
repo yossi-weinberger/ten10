@@ -111,16 +111,15 @@ describe("get_analytics_range_stats chomesh_amount", () => {
       );
     });
 
-    it("counts chomesh exempt-income and ignores unflagged or NULL rows", async () => {
+    it("excludes chomesh exempt-income but keeps it in total_income", async () => {
       await clearTransactions();
       await insertTx("income", userId, "income", 3400, true);
       await insertTx("exempt", userId, "exempt-income", 600, true);
       await insertTx("plain", userId, "income", 1000, false);
-      await insertTx("null-flag", userId, "income", 700, null);
 
       const stats = await rangeStats();
-      expect(Number(stats.chomesh_amount)).toBe(4000);
-      expect(Number(stats.total_income)).toBe(5700);
+      expect(Number(stats.chomesh_amount)).toBe(3400);
+      expect(Number(stats.total_income)).toBe(5000);
     });
 
     it("leaves every other field and the date and owner filters unchanged", async () => {

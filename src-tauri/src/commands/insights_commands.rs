@@ -306,14 +306,17 @@ pub struct AnalyticsRangeStats {
     pub non_tithe_donation_amount: f64,
 }
 
-/// SQL for the combined range stats. `chomesh_amount` counts only income types
-/// (same set as `total_income`), so it can never exceed total income.
+/// SQL for the combined range stats. `chomesh_amount` counts only
+/// `type = 'income'` rows, matching the balance math (`compute_tithe_balance` /
+/// `calculate_user_tithe_balance_as_of`), which adds chomesh only for 'income'.
+/// exempt-income with `is_chomesh` adds nothing there, so it is not counted here.
+/// It can never exceed `total_income`.
 fn analytics_range_stats_sql() -> String {
     format!(
         "SELECT
            COALESCE(SUM(CASE WHEN ({income}) THEN amount ELSE 0 END), 0) AS total_income,
            COALESCE(SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END), 0) AS titheable_income,
-           COALESCE(SUM(CASE WHEN is_chomesh AND ({income}) THEN amount ELSE 0 END),  0) AS chomesh_amount,
+           COALESCE(SUM(CASE WHEN is_chomesh AND type = 'income' THEN amount ELSE 0 END),  0) AS chomesh_amount,
            COALESCE(SUM(CASE WHEN ({expense}) THEN amount ELSE 0 END), 0) AS total_expenses,
            COALESCE(SUM(CASE WHEN ({donation}) THEN amount ELSE 0 END), 0) AS total_donations,
            COALESCE(SUM(CASE WHEN type = 'non_tithe_donation' THEN amount ELSE 0 END), 0) AS non_tithe_donation_amount
@@ -485,14 +488,14 @@ mod range_stats_chomesh_tests {
     }
 
     #[test]
-    fn chomesh_amount_includes_exempt_income_and_ignores_unflagged_rows() {
+    fn chomesh_amount_excludes_exempt_income_and_unflagged_rows() {
         let conn = setup();
         insert(&conn, "income", 3400.0, "income", true);
         insert(&conn, "exempt", 600.0, "exempt-income", true);
         insert(&conn, "plain_income", 1000.0, "income", false);
 
         let (chomesh, total_income) = chomesh_and_income(&conn);
-        assert_eq!(chomesh, 4000.0);
+        assert_eq!(chomesh, 3400.0);
         assert_eq!(total_income, 5000.0);
     }
 }
