@@ -58,7 +58,7 @@ describe("landing snapshot HTML", () => {
   it("renders Hebrew and English copy inside #root, keeping the pre-loader outside it", () => {
     const rootStart = html.indexOf('<div id="root">');
     expect(html.indexOf('id="pre-loader"')).toBeLessThan(rootStart);
-    expect(html).toContain("<h1>");
+    expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
     expect(html).toContain('<div lang="he" dir="rtl">');
     expect(html).toContain('<div lang="en" dir="ltr">');
     expect(html).toContain(escapeHtml(readLandingContent(en).faq.items[1].answer));
@@ -82,17 +82,33 @@ describe("landing snapshot HTML", () => {
 });
 
 describe("landing JSON-LD", () => {
-  const graph = (buildLandingJsonLd(readLandingContent(he)) as {
+  const graph = (buildLandingJsonLd(readLandingContent(he), readLandingContent(en)) as {
     "@graph": Record<string, unknown>[];
   })["@graph"];
   const byType = (type: string) => graph.find((entry) => entry["@type"] === type);
 
-  it("has Organization, SoftwareApplication and FAQPage only", () => {
+  it("has Organization, SoftwareApplication and one FAQPage per language (he, en)", () => {
     expect(graph.map((entry) => entry["@type"])).toEqual([
       "Organization",
       "SoftwareApplication",
       "FAQPage",
+      "FAQPage",
     ]);
+    const faqLanguages = graph
+      .filter((entry) => entry["@type"] === "FAQPage")
+      .map((entry) => entry["inLanguage"]);
+    expect(faqLanguages).toEqual(["he", "en"]);
+  });
+
+  it("puts the English FAQ questions and answers in the English FAQPage", () => {
+    const englishFaq = graph.find(
+      (entry) => entry["@type"] === "FAQPage" && entry["inLanguage"] === "en"
+    ) as { mainEntity: { name: string; acceptedAnswer: { text: string } }[] };
+    const expected = readLandingContent(en).faq.items;
+    expect(expected.length).toBeGreaterThan(0);
+    expect(
+      englishFaq.mainEntity.map((q) => ({ question: q.name, answer: q.acceptedAnswer.text }))
+    ).toEqual(expected);
   });
 
   it("uses the real FAQ and invents no price, rating or review data", () => {

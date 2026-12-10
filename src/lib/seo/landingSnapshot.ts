@@ -161,9 +161,11 @@ function renderLanguageBlock(
   content: LandingContent
 ): string {
   const { hero, features, platforms, about, faq } = content;
+  // One h1 per page: the Hebrew title. The English title is a plain paragraph.
+  const titleTag = lang === "he" ? "h1" : "p";
   return [
     `<div lang="${lang}" dir="${dir}">`,
-    `<h1>${escapeHtml(content.title)}</h1>`,
+    `<${titleTag}>${escapeHtml(content.title)}</${titleTag}>`,
     `<p>${escapeHtml(hero.tagline)}</p>`,
     `<p>${escapeHtml(hero.subtitle)}</p>`,
     `<section><h2>${escapeHtml(features.title)}</h2><p>${escapeHtml(features.subtitle)}</p><ul>`,
@@ -195,8 +197,26 @@ export function renderLandingBody(
   return `<main data-static-snapshot="landing">\n${renderLanguageBlock("he", "rtl", he)}\n${renderLanguageBlock("en", "ltr", en)}\n</main>`;
 }
 
-/** schema.org graph: Organization, SoftwareApplication and (Hebrew) FAQPage. */
-export function buildLandingJsonLd(he: LandingContent): Json {
+function faqPageNode(
+  pageUrl: string,
+  lang: "he" | "en",
+  faq: LandingContent["faq"]
+): Json {
+  return {
+    "@type": "FAQPage",
+    "@id": `${pageUrl}#faq-${lang}`,
+    url: pageUrl,
+    inLanguage: lang,
+    mainEntity: faq.items.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: { "@type": "Answer", text: item.answer },
+    })),
+  };
+}
+
+/** schema.org graph: Organization, SoftwareApplication and one FAQPage per language (he, en). */
+export function buildLandingJsonLd(he: LandingContent, en: LandingContent): Json {
   const pageUrl = `${SITE_URL}${LANDING_PATH}`;
   return {
     "@context": "https://schema.org",
@@ -226,17 +246,8 @@ export function buildLandingJsonLd(he: LandingContent): Json {
         image: LOGO_URL,
         publisher: { "@id": `${SITE_URL}/#organization` },
       },
-      {
-        "@type": "FAQPage",
-        "@id": `${pageUrl}#faq`,
-        url: pageUrl,
-        inLanguage: "he",
-        mainEntity: he.faq.items.map((item) => ({
-          "@type": "Question",
-          name: item.question,
-          acceptedAnswer: { "@type": "Answer", text: item.answer },
-        })),
-      },
+      faqPageNode(pageUrl, "he", he.faq),
+      faqPageNode(pageUrl, "en", en.faq),
     ],
   };
 }
@@ -313,7 +324,7 @@ export function renderLandingHtml(
   html = replaceOnce(
     html,
     /<\/head>/,
-    `<link rel="canonical" href="${pageUrl}" />\n    <script type="application/ld+json">${serializeJsonLd(buildLandingJsonLd(he))}</script>\n  </head>`
+    `<link rel="canonical" href="${pageUrl}" />\n    <script type="application/ld+json">${serializeJsonLd(buildLandingJsonLd(he, en))}</script>\n  </head>`
   );
   html = replaceOnce(
     html,
