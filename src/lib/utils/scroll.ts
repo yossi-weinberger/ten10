@@ -31,3 +31,10 @@ export const getScrollableParent = (
 export const getScrollTop = (scrollTarget: ScrollTarget) =>
   isWindowScrollTarget(scrollTarget) ? window.scrollY : scrollTarget.scrollTop;
 
+
+/** Scroll the container that holds `element` (the app's main area, or the page) back to the top. */
+export const scrollToPageTop = (element: HTMLElement | null) => {
+  const scroller = getScrollableParent(element);
+  if (isWindowScrollTarget(scroller)) window.scrollTo(0, 0);
+  else scroller.scrollTop = 0;
+};

@@ -24,6 +24,13 @@ export const BASE_TYPE_TINT: Record<BaseTransactionType, string> = {
   donation: "bg-yellow-100 dark:bg-yellow-900",
 };
 
+/** BASE_TYPE_TINT as active-state classes, for a shadcn TabsTrigger (beats its own active background). */
+export const BASE_TYPE_TINT_ACTIVE: Record<BaseTransactionType, string> = {
+  income: "data-[state=active]:bg-green-100 dark:data-[state=active]:bg-green-900",
+  expense: "data-[state=active]:bg-red-100 dark:data-[state=active]:bg-red-900",
+  donation: "data-[state=active]:bg-yellow-100 dark:data-[state=active]:bg-yellow-900",
+};
+
 /** The add-transaction form's background per type (TransactionForm `backgroundStyles`), with a matching border for cards. */
 export const BASE_TYPE_SURFACE: Record<BaseTransactionType, string> = {
   income: "border-green-200/70 bg-green-50 dark:border-green-900/60 dark:bg-green-950",
@@ -36,6 +43,13 @@ export const BASE_TYPE_TEXT: Record<BaseTransactionType, string> = {
   income: "text-success",
   expense: "text-destructive",
   donation: "text-warning dark:text-accent",
+};
+
+/** The type's color for small text (the chip text colors: AA contrast in light and dark). */
+export const BASE_TYPE_LABEL: Record<BaseTransactionType, string> = {
+  income: "text-green-700 dark:text-green-300",
+  expense: "text-red-700 dark:text-red-300",
+  donation: "text-yellow-700 dark:text-yellow-300",
 };
 
 export const TYPE_ICON: Record<TransactionType, LucideIcon> = {

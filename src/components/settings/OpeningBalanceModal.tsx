@@ -29,6 +29,7 @@ import { useDonationStore } from "@/lib/store";
 import { toast } from "sonner";
 import { logger } from "@/lib/logger";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { GuideHelpButton } from "@/components/guides/GuideHelpButton";
 import { Transaction } from "@/types/transaction";
 import {
   FormControl,
@@ -544,6 +545,14 @@ export function OpeningBalanceModal({
   const modalTitle = isEditFromTransactionsTable
     ? tDataTables("modal.editTitle")
     : t("balanceManagement.modalTitle");
+  const guideButton = (
+    <GuideHelpButton
+      target={{ slug: "getting-started", section: "opening-balance" }}
+      field="opening_balance"
+      labelKey="openingBalance"
+      className="-ms-2 w-fit"
+    />
+  );
 
   if (useDesktop) {
     return (
@@ -563,6 +572,7 @@ export function OpeningBalanceModal({
               <DialogDescription>
                 {t("balanceManagement.modalDescription")}
               </DialogDescription>
+              {guideButton}
             </DialogHeader>
 
             <div className="max-md:flex-1 max-md:min-h-0 max-md:overflow-y-auto">
@@ -584,6 +594,7 @@ export function OpeningBalanceModal({
           <DrawerDescription>
             {t("balanceManagement.modalDescription")}
           </DrawerDescription>
+          {guideButton}
         </DrawerHeader>
 
         <div className="flex-1 min-h-0 overflow-y-auto px-4">{formContent}</div>

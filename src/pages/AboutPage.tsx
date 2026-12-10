@@ -8,6 +8,7 @@ import {
   Building2,
   ArrowLeft,
   ArrowRight,
+  BookOpen,
   Gift,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -19,6 +20,7 @@ import {
   staggerContainer,
   staggerItem,
 } from "@/hooks/useScrollAnimation";
+import { GUIDES } from "@/lib/guides/registry";
 
 const panelClass =
   "relative flex h-full flex-col overflow-hidden border border-emerald-900/10 bg-white/80 p-6 shadow-sm transition-shadow duration-300 hover:border-emerald-900/20 hover:shadow-xl dark:border-emerald-100/10 dark:bg-gray-900/55 dark:hover:border-emerald-100/20 md:p-7";
@@ -36,6 +38,7 @@ export function AboutPage() {
   const cardsRef = useScrollAnimation({ threshold: 0.1 });
   const isRtl = i18n.dir() === "rtl";
   const LearnMoreIcon = isRtl ? ArrowLeft : ArrowRight;
+  const { t: tGuides } = useTranslation("guides");
 
   return (
     <div className="grid gap-6" dir={i18n.dir()}>
@@ -50,12 +53,57 @@ export function AboutPage() {
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-emerald-900/10 dark:bg-emerald-100/10" />
 
         <motion.div
-          className="relative grid gap-6 lg:grid-cols-3 lg:items-stretch"
+          className="relative grid gap-6 lg:grid-cols-2 lg:items-stretch"
           ref={cardsRef.ref}
           initial={shouldReduceMotion ? false : "hidden"}
           animate={cardsRef.isInView ? "visible" : "hidden"}
           variants={staggerContainer}
         >
+          {/* מדריכים */}
+          <motion.div className="h-full" variants={staggerItem}>
+            <article className={panelClass}>
+              <div className="pointer-events-none absolute end-3 top-3 h-8 w-8 border-e border-t border-amber-700/25 dark:border-amber-300/25" />
+
+              <div className="flex items-center gap-4 text-start">
+                <div className={iconBadgeClass}>
+                  <BookOpen className="h-5 w-5" strokeWidth={1.7} />
+                </div>
+                <h3 className="text-xl font-bold leading-tight tracking-tight text-gray-950 dark:text-white">
+                  {tGuides("hub.title")}
+                </h3>
+              </div>
+
+              <div className="mt-5 flex-1 space-y-4 text-start">
+                <p className="leading-relaxed text-gray-600 dark:text-gray-300">
+                  {tGuides("hub.subtitle")}
+                </p>
+                <ul className="grid gap-2 sm:grid-cols-2">
+                  {GUIDES.slice(0, 4).map(({ slug, icon: Icon }) => (
+                    <li key={slug}>
+                      <Link
+                        to="/about/guides/$slug"
+                        params={{ slug }}
+                        className={`${insetBoxClass} flex min-h-11 items-center gap-2 text-sm font-medium text-gray-900 transition-colors hover:border-emerald-900/25 dark:text-gray-100 dark:hover:border-emerald-100/25`}
+                      >
+                        <Icon className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
+                        {tGuides(`articles.${slug}.title`)}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className={panelFooterClass}>
+                <Button asChild className="h-11 w-full">
+                  <Link to="/about/guides">
+                    {tGuides("hub.open")}
+                    <LearnMoreIcon className="ms-2 h-4 w-4" />
+                  </Link>
+                </Button>
+              </div>
+            </article>
+          </motion.div>
+
           {/* אודות האפליקציה */}
           <motion.div className="h-full" variants={staggerItem}>
             <article className={panelClass}>

@@ -184,6 +184,7 @@
 | `settings`     | דף הגדרות               | settings.json     | ✅    | lazy |
 | `about`        | דפי אודות וניתוח נתונים | about.json        | ✅    | lazy |
 | `halacha-*`    | דף הלכות (6 קבצים)      | halacha-\*.json   | ✅    | lazy |
+| `guides`       | מדריכים באודות ועזרה בטופס | guides.json    | עברית בלבד עד אישור התוכן | lazy (בטופס: `useSuspense: false`) |
 
 **הערה**: Namespaces המסומנים **bundled** נטענים מיידית עם האפליקציה (מוגדרים ב-`src/lib/i18n.ts`). שאר הnamespaces נטענים lazily על ידי HTTP backend בעת הצורך.
 
