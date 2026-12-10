@@ -88,6 +88,28 @@ function objectKeys(locale: LandingLocale, path: string): string[] {
   return Object.keys(value);
 }
 
+/** The subset of the landing copy that the JSON-LD graph uses. */
+export interface LandingJsonLdSource {
+  description: string;
+  faq: { items: { question: string; answer: string }[] };
+}
+
+export function readLandingJsonLdSource(locale: LandingLocale): LandingJsonLdSource {
+  const faqItems = node(locale, "faq.items");
+  if (!Array.isArray(faqItems)) {
+    throw new Error('landing snapshot: "faq.items" is not a list');
+  }
+  return {
+    description: str(locale, "meta.description"),
+    faq: {
+      items: faqItems.map((_, index) => ({
+        question: str(locale, `faq.items.${index}.question`),
+        answer: str(locale, `faq.items.${index}.answer`),
+      })),
+    },
+  };
+}
+
 /** Keys under features.items, in the order the landing page lists them. */
 export function landingFeatureKeys(locale: LandingLocale): string[] {
   return objectKeys(locale, "features.items");
@@ -200,7 +222,7 @@ export function renderLandingBody(
 function faqPageNode(
   pageUrl: string,
   lang: "he" | "en",
-  faq: LandingContent["faq"]
+  faq: LandingJsonLdSource["faq"]
 ): Json {
   return {
     "@type": "FAQPage",
@@ -216,7 +238,10 @@ function faqPageNode(
 }
 
 /** schema.org graph: Organization, SoftwareApplication and one FAQPage per language (he, en). */
-export function buildLandingJsonLd(he: LandingContent, en: LandingContent): Json {
+export function buildLandingJsonLd(
+  he: LandingJsonLdSource,
+  en: LandingJsonLdSource
+): Json {
   const pageUrl = `${SITE_URL}${LANDING_PATH}`;
   return {
     "@context": "https://schema.org",
