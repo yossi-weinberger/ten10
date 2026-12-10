@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { applyLandingJsonLd } from "@/lib/seo/landingJsonLdClient";
 import { useEffect, useState, useRef } from "react";
 import { useReducedMotion } from "framer-motion";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -167,8 +168,6 @@ const LandingPage: React.FC = () => {
 
   // SEO and Meta tags
   useEffect(() => {
-    const currentLang = i18n.language;
-
     // Update document title
     document.title = t("meta.title");
 
@@ -184,49 +183,10 @@ const LandingPage: React.FC = () => {
       metaKeywords.setAttribute("content", t("meta.keywords"));
     }
 
-    // Add Schema.org structured data
-    const existingSchema = document.querySelector(
-      'script[type="application/ld+json"]'
-    );
-    if (existingSchema) {
-      existingSchema.remove();
-    }
-
-    const schemaData = {
-      "@context": "https://schema.org",
-      "@type": "SoftwareApplication",
-      name: "Ten10",
-      description: t("meta.description"),
-      applicationCategory: "FinanceApplication",
-      operatingSystem: ["Windows", "macOS", "Linux", "Web Browser"],
-      offers: {
-        "@type": "Offer",
-        price: "0",
-        priceCurrency: "USD",
-      },
-      author: {
-        "@type": "Organization",
-        name: "Ten10 Development Team",
-      },
-      inLanguage: [currentLang],
-      isAccessibleForFree: true,
-      screenshot: "https://ten10-app.com/screenshots/dashboard.png",
-    };
-
-    const script = document.createElement("script");
-    script.type = "application/ld+json";
-    script.textContent = JSON.stringify(schemaData);
-    document.head.appendChild(script);
-
-    return () => {
-      const schemaScript = document.querySelector(
-        'script[type="application/ld+json"]'
-      );
-      if (schemaScript) {
-        schemaScript.remove();
-      }
-    };
-  }, [i18n.language, t]);
+    // Schema.org structured data: the same graph as the build-time snapshot
+    // (src/lib/seo/landingSnapshot.ts), so JS and non-JS crawlers see identical JSON-LD.
+    return applyLandingJsonLd(document);
+  }, [t]);
 
   // Google Analytics — load once on mount
   useEffect(() => {
