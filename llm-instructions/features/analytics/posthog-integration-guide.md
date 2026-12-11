@@ -131,6 +131,7 @@ Highlights of expanded events:
 - Settings: `settings_changed`, `reminder_preference_changed`
 - Other: `category_created`, `contact_form_submitted`
 - Onboarding: `onboarding_offered`, `onboarding_started`, `onboarding_step_viewed`, `onboarding_step_completed`, `onboarding_skipped`, `onboarding_completed`, `onboarding_restarted` (properties: `version`, `tour_id`, `step_id` only). See `features/onboarding/new-user-onboarding-guide.md`.
+- Guides (About → מדריכים, help sheet in forms): `guides_hub_viewed` (the `/about/guides` page opened, no properties), `guide_viewed` (`guide_slug`, `section_id`, `source`: page/form_help), `form_help_clicked` (`field`, `target_slug`, `target_section`), `guide_cta_clicked` (`guide_slug`, `cta`), `guide_video_played` (`video_id`; today only `promo` from the hub). Ids only. Landing: `promo_video_click` (`location: hero`). See `features/content/guides-hub-guide.md`.
 
 ---
 

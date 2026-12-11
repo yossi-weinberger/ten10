@@ -8,6 +8,7 @@ import { TransactionType } from "@/types/transaction";
 import type { TransactionFormValues } from "@/lib/schemas";
 import { normalizeToBaseType } from "@/lib/data-layer/transactionForm.service";
 import { BASE_TYPE_ICON, BASE_TYPE_TINT } from "./transaction-type-visuals";
+import { GuideHelpButton } from "@/components/guides/GuideHelpButton";
 
 const userFacingTransactionTypes: TransactionType[] = [
   "income",
@@ -123,9 +124,17 @@ export function TransactionTypeSelector({
 
   return (
     <div className="space-y-2">
-      <FormLabel className="text-base font-medium">
-        {t("transactionForm.transactionType.label")}
-      </FormLabel>
+      <div className="flex items-center justify-between gap-2">
+        <FormLabel className="text-base font-medium">
+          {t("transactionForm.transactionType.label")}
+        </FormLabel>
+        <GuideHelpButton
+          target={{ slug: "transaction-types" }}
+          field="type"
+          labelKey="types"
+          className="-my-1"
+        />
+      </div>
 
       <Tabs
         value={selectedType}

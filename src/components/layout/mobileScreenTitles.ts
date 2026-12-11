@@ -10,3 +10,9 @@ export const MOBILE_SCREEN_TITLE_KEYS: Record<string, string> = {
   "/about": "about",
   "/profile": "profile",
 };
+
+/** The title key for a path; the guides pages (/about/guides…) show the About title. */
+export function getMobileScreenTitleKey(pathname: string): string | undefined {
+  if (pathname.startsWith("/about/guides")) return MOBILE_SCREEN_TITLE_KEYS["/about"];
+  return MOBILE_SCREEN_TITLE_KEYS[pathname];
+}

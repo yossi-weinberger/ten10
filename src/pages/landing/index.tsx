@@ -27,7 +27,7 @@ import {
 
 const smoothScrollToElement = (
   element: HTMLElement,
-  pageElement: HTMLElement | null
+  pageElement: HTMLElement | null,
 ) => {
   const scrollTarget = getScrollableParent(pageElement);
 
@@ -127,7 +127,7 @@ const LandingPage: React.FC = () => {
 
     const observer = new IntersectionObserver(
       observerCallback,
-      observerOptions
+      observerOptions,
     );
 
     Object.values(sectionRefs).forEach((ref) => {
@@ -143,10 +143,9 @@ const LandingPage: React.FC = () => {
       const scrollTop = getScrollTop(scrollTarget);
       setShowNavigation(scrollTop > 100);
 
-      const maxScroll =
-        isWindowScrollTarget(scrollTarget)
-          ? document.documentElement.scrollHeight - window.innerHeight
-          : scrollTarget.scrollHeight - scrollTarget.clientHeight;
+      const maxScroll = isWindowScrollTarget(scrollTarget)
+        ? document.documentElement.scrollHeight - window.innerHeight
+        : scrollTarget.scrollHeight - scrollTarget.clientHeight;
 
       if (maxScroll - scrollTop < 8) {
         setActiveSection("download");
@@ -186,7 +185,7 @@ const LandingPage: React.FC = () => {
 
     // Add Schema.org structured data
     const existingSchema = document.querySelector(
-      'script[type="application/ld+json"]'
+      'script[type="application/ld+json"]',
     );
     if (existingSchema) {
       existingSchema.remove();
@@ -220,7 +219,7 @@ const LandingPage: React.FC = () => {
 
     return () => {
       const schemaScript = document.querySelector(
-        'script[type="application/ld+json"]'
+        'script[type="application/ld+json"]',
       );
       if (schemaScript) {
         schemaScript.remove();
@@ -322,10 +321,7 @@ const LandingPage: React.FC = () => {
         onBackToTop={() => scrollToSection("hero")}
       />
 
-      <BackToTopButton
-        pageRef={pageRef}
-        targetRef={sectionRefs.hero}
-      />
+      <BackToTopButton pageRef={pageRef} targetRef={sectionRefs.hero} />
 
       {/* Hero Section */}
       <HeroSection
@@ -334,6 +330,9 @@ const LandingPage: React.FC = () => {
         logoSvgRef={heroLogoSvgRef}
         onDownloadClick={trackDownloadClick}
         onWebAppClick={trackWebAppClick}
+        onVideoClick={() =>
+          trackEvent("promo_video_click", { location: "hero" })
+        }
       />
 
       {/* Stats Section */}

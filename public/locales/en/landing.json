@@ -11,7 +11,8 @@
     "subtitle": "The advanced system for managing donations, income, and expenses. Works on computer, website, and phone – with or without internet.",
     "downloadButton": "Free Download for Computer",
     "tryButton": "Try on Website",
-    "scrollHint": "Scroll to explore"
+    "scrollHint": "Scroll to explore",
+    "watchVideo": "Watch the video (2 min)"
   },
   "backToTop": "Back to top",
   "problem": {
@@ -293,7 +294,7 @@
     "items": [
       {
         "question": "How is my data protected?",
-        "answer": "Data security is our top priority. In the computer version, all data is saved in a local SQLite file on your personal computer only - without internet connection or sharing with external parties. In the website version, data is encrypted and saved in secure PostgreSQL with Row Level Security (RLS)."
+        "answer": "Data security is our top priority. In the computer version, all data is saved in a local SQLite file on your personal computer only, and are not sent anywhere. In the website version, data is encrypted and saved in secure PostgreSQL with Row Level Security (RLS)."
       },
       {
         "question": "Is the application free?",
@@ -301,7 +302,7 @@
       },
       {
         "question": "Is an internet connection required?",
-        "answer": "It depends on the version you choose. In the computer software (Windows) there is no need for internet connection at all - all data is saved on your computer. The website version requires internet connection to enable sync and access from anywhere."
+        "answer": "It depends on the version you choose. In the computer software (Windows) you can work without internet - all data is saved on your computer. The connection is used only to check for updates and for foreign exchange rates. The website version requires internet connection to enable sync and access from anywhere."
       },
       {
         "question": "Can I import existing data?",

@@ -12,6 +12,10 @@ import { getCachedSession } from "./lib/supabaseClient";
 import { checkIsAdmin } from "./lib/data-layer/admin.service";
 import { PUBLIC_ROUTES } from "./lib/constants";
 import { SUPPORT_FAILED_PATH, SUPPORT_THANKS_PATH } from "./lib/support-payment";
+import {
+  validateGuideSearch,
+  validateHalachaSearch,
+} from "./lib/guides/search";
 
 // Critical pages loaded synchronously (needed immediately)
 import { HomePage } from "./pages/HomePage";
@@ -39,6 +43,14 @@ const SettingsPage = lazyRouteComponent(
 const AboutPage = lazyRouteComponent(
   () => import("./pages/AboutPage"),
   "AboutPage"
+);
+const GuideArticlePage = lazyRouteComponent(
+  () => import("./pages/GuideArticlePage"),
+  "GuideArticlePage"
+);
+const GuidesHubPage = lazyRouteComponent(
+  () => import("./pages/GuidesHubPage"),
+  "GuidesHubPage"
 );
 const ProfilePage = lazyRouteComponent(
   () => import("./pages/ProfilePage"),
@@ -169,6 +181,7 @@ const halachaRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/halacha",
   component: HalachaPage,
+  validateSearch: validateHalachaSearch,
 });
 
 const settingsRoute = createRoute({
@@ -181,6 +194,20 @@ const aboutRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/about",
   component: AboutPage,
+});
+
+const guidesHubRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/about/guides",
+  component: GuidesHubPage,
+});
+
+// Deep links use ?s=<section>, never #: desktop runs on hash history.
+const guideArticleRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/about/guides/$slug",
+  component: GuideArticlePage,
+  validateSearch: validateGuideSearch,
 });
 
 const changelogRoute = createRoute({
@@ -341,6 +368,8 @@ const routeTree = rootRoute.addChildren([
   halachaRoute,
   settingsRoute,
   aboutRoute,
+  guidesHubRoute,
+  guideArticleRoute,
   changelogRoute,
   profileRoute,
   analyticsRoute,

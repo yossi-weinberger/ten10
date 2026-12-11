@@ -67,6 +67,7 @@ import { ColumnMappingStep } from "./steps/ColumnMappingStep";
 import { ImportReviewStep } from "./steps/ImportReviewStep";
 import { ImportResultStep } from "./steps/ImportResultStep";
 import { PageTourButton } from "@/components/onboarding/PageTourButton";
+import { GuideHelpButton } from "@/components/guides/GuideHelpButton";
 
 const IMPORT_PREVIEW_FETCH_TIMEOUT_MS = 15000;
 
@@ -957,6 +958,14 @@ export function ImportWizard({ initialRows }: ImportWizardProps) {
             />
           </div>
         )}
+        {state.step === "upload" && (
+          <GuideHelpButton
+            target={{ slug: "import" }}
+            field="import"
+            labelKey="import"
+            className="-ms-2"
+          />
+        )}
       </div>
 
       {/* Desktop header */}
@@ -969,7 +978,12 @@ export function ImportWizard({ initialRows }: ImportWizardProps) {
           <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
         </div>
         <div className="flex items-center gap-2">
-          {state.step === "upload" && <PageTourButton tour="import" />}
+          {state.step === "upload" && (
+            <>
+              <GuideHelpButton target={{ slug: "import" }} field="import" labelKey="import" />
+              <PageTourButton tour="import" />
+            </>
+          )}
           {exitButton}
         </div>
       </div>
