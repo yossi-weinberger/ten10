@@ -7,6 +7,7 @@ In-app user guides: a tile at the top of About opens `/about/guides` (the list),
 |---|---|
 | Article list, section ids, platform per section, end-of-article links, form flag → section map | `src/lib/guides/registry.ts` |
 | Routes and search params (`/about/guides`, `/about/guides/$slug?s=<section>`, `/halacha?tab=`) | `src/lib/guides/search.ts`, `src/routes.ts` |
+| Promo film: a small button that opens the film in a dialog (landing hero, guides hub on web). 4 files in `public/videos` (he/en × 16:9/9:16, 720p, ~5MB each, poster jpg), picked by UI language and screen orientation. Re-encode from `ten10-promo/renders/final` when the film changes. A Vite plugin drops `videos/` from the Tauri build (the installer ships `dist` twice) | `src/components/guides/PromoVideoButton.tsx`, `vite.config.ts` |
 | Text (lazy namespace `guides`) | `public/locales/he/guides.json` (en after the Hebrew is approved; until then `fallbackLng: "he"`) |
 | Tile on About | `src/pages/AboutPage.tsx` (first of the 2×2 panels) |
 | Guides list | `src/pages/GuidesHubPage.tsx` |

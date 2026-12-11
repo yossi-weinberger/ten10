@@ -7,6 +7,7 @@ import { usePlatform } from "@/contexts/PlatformContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAiIntakeUi } from "@/lib/ai/flags";
 import { trackProductEvent } from "@/lib/analytics/productAnalytics";
+import { PromoVideoButton } from "@/components/guides/PromoVideoButton";
 import { GUIDES } from "@/lib/guides/registry";
 import { scrollToPageTop } from "@/lib/utils/scroll";
 import { staggerContainer, staggerItem } from "@/hooks/useScrollAnimation";
@@ -53,6 +54,16 @@ export function GuidesHubPage() {
           </h1>
           <p className="text-sm text-muted-foreground">{t("hub.subtitle")}</p>
         </div>
+        {platform === "web" && (
+          <PromoVideoButton
+            label={t("hub.video")}
+            size="sm"
+            className="w-fit"
+            onPlay={() =>
+              trackProductEvent("guide_video_played", { video_id: "promo" })
+            }
+          />
+        )}
       </div>
 
       <motion.ul

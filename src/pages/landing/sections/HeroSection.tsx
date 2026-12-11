@@ -15,6 +15,7 @@ import { AnimatedLogo } from "../components/AnimatedLogo";
 import { HeroShaderBackground } from "../components/HeroShaderBackground";
 import { HeroScrollIndicator } from "../components/ScrollIndicators";
 import { TextRoll } from "../components/TextRoll";
+import { PromoVideoButton } from "@/components/guides/PromoVideoButton";
 
 interface HeroSectionProps {
   sectionRef: React.RefObject<HTMLElement | null>;
@@ -23,6 +24,7 @@ interface HeroSectionProps {
   logoSvgRef?: React.Ref<SVGSVGElement>;
   onDownloadClick: (platform: string) => void;
   onWebAppClick: () => void;
+  onVideoClick?: () => void;
 }
 
 export const HeroSection: React.FC<HeroSectionProps> = ({
@@ -31,6 +33,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   logoSvgRef,
   onDownloadClick,
   onWebAppClick,
+  onVideoClick,
 }) => {
   const { t } = useTranslation("landing");
 
@@ -127,6 +130,15 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               </Button>
             </motion.div>
           </motion.div>
+        </motion.div>
+
+        <motion.div className="mt-4" variants={fadeInUp}>
+          <PromoVideoButton
+            label={t("hero.watchVideo")}
+            onPlay={onVideoClick}
+            variant="ghost"
+            className="text-base text-primary hover:bg-primary/5 hover:text-primary"
+          />
         </motion.div>
       </motion.div>
     </motion.section>

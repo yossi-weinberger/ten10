@@ -49,6 +49,7 @@ export type ProductAnalyticsEvent =
   | "guide_viewed"
   | "form_help_clicked"
   | "guide_cta_clicked"
+  | "guide_video_played"
   | "ai_inspiration_shown"
   | "ai_turn_started"
   | "ai_turn_failed"

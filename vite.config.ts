@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { defineConfig, type Plugin } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import path from "path";
@@ -17,8 +17,28 @@ function shareTargetManifestPlugin(): Plugin {
     apply: "build",
     closeBundle() {
       const file = path.resolve("dist/manifest.json");
-      const manifest = JSON.parse(readFileSync(file, "utf8")) as { share_target?: unknown };
-      writeFileSync(file, `${JSON.stringify(manifestForShareTarget(manifest, enabled), null, 2)}\n`);
+      const manifest = JSON.parse(readFileSync(file, "utf8")) as {
+        share_target?: unknown;
+      };
+      writeFileSync(
+        file,
+        `${JSON.stringify(manifestForShareTarget(manifest, enabled), null, 2)}\n`,
+      );
+    },
+  };
+}
+
+/** The desktop installer ships dist twice; the promo videos (~20MB) are web only. */
+function dropVideosFromDesktopPlugin(): Plugin {
+  let outDir = "dist";
+  return {
+    name: "drop-videos-from-desktop",
+    apply: "build",
+    configResolved(config) {
+      outDir = path.resolve(config.root, config.build.outDir);
+    },
+    closeBundle() {
+      rmSync(path.join(outDir, "videos"), { recursive: true, force: true });
     },
   };
 }
@@ -47,6 +67,7 @@ export default defineConfig(() => {
     },
     plugins: [
       react(),
+      isTauriBuild && dropVideosFromDesktopPlugin(),
       // Disable the PWA/SW in Tauri builds to avoid caching issues in the desktop app.
       // We keep the plugin in the array (rather than excluding it) so the
       // `virtual:pwa-register` module still resolves; `disable` turns the SW into
