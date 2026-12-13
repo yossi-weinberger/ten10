@@ -42,7 +42,6 @@ export interface GuideSection {
   tone?: "highlight" | "important";
 }
 
-
 export type GuideLink =
   | { id: "add_transaction"; to: "/add-transaction" }
   | { id: "recurring_table"; to: "/transactions-table/recurring-transactions" }
@@ -106,9 +105,7 @@ export const GUIDES: readonly GuideDefinition[] = [
       { id: "what-is-chomesh" },
       { id: "income" },
       { id: "recognized-expense" },
-      { id: "auto-chomesh" },
       { id: "separate-tracking" },
-      { id: "donation" },
     ],
     links: [
       { id: "settings", to: "/settings" },
@@ -119,14 +116,14 @@ export const GUIDES: readonly GuideDefinition[] = [
     slug: "self-employed",
     icon: Briefcase,
     sections: [
-      { id: "workflow" },
       { id: "record-income" },
       { id: "record-expenses" },
-      { id: "taxes" },
-      { id: "vat", tone: "important" },
-      { id: "example" },
+      { id: "example", tone: "highlight" },
     ],
-    links: [{ id: "halacha", to: "/halacha", tab: "expenses" }],
+    links: [
+      { id: "add_transaction", to: "/add-transaction" },
+      { id: "halacha", to: "/halacha", tab: "expenses" },
+    ],
   },
   {
     slug: "standing-orders",
@@ -136,13 +133,14 @@ export const GUIDES: readonly GuideDefinition[] = [
       { id: "create" },
       { id: "when-created-web", platform: "web" },
       { id: "when-created-desktop", platform: "desktop" },
-      { id: "past-dates", tone: "important" },
       { id: "manage" },
-      { id: "pause" },
-      { id: "delete" },
+      { id: "pause", tone: "important" },
     ],
     links: [
-      { id: "recurring_table", to: "/transactions-table/recurring-transactions" },
+      {
+        id: "recurring_table",
+        to: "/transactions-table/recurring-transactions",
+      },
     ],
   },
   {
@@ -150,12 +148,10 @@ export const GUIDES: readonly GuideDefinition[] = [
     icon: FileSpreadsheet,
     kind: "steps",
     sections: [
-      { id: "where" },
       { id: "files" },
       { id: "template", tone: "highlight" },
       { id: "mapping" },
       { id: "review" },
-      { id: "duplicates", tone: "highlight" },
       { id: "limits", tone: "important" },
     ],
     links: [{ id: "import", to: "/transactions-table/import" }],
@@ -169,9 +165,7 @@ export const GUIDES: readonly GuideDefinition[] = [
       { id: "record" },
       { id: "questions" },
       { id: "recurring-rules" },
-      { id: "halacha" },
       { id: "confirm", tone: "highlight" },
-      { id: "limits" },
       { id: "privacy" },
     ],
     links: [{ id: "beta_terms", to: "/beta-terms" }],
@@ -182,7 +176,6 @@ export const GUIDES: readonly GuideDefinition[] = [
     sections: [
       { id: "web-storage", platform: "web" },
       { id: "desktop-storage", platform: "desktop" },
-      { id: "access", platform: "web" },
       { id: "analytics" },
       { id: "app-lock", platform: "desktop" },
       { id: "your-data" },
@@ -192,7 +185,10 @@ export const GUIDES: readonly GuideDefinition[] = [
 ];
 
 export function isGuideSlug(value: unknown): value is GuideSlug {
-  return typeof value === "string" && (GUIDE_SLUGS as readonly string[]).includes(value);
+  return (
+    typeof value === "string" &&
+    (GUIDE_SLUGS as readonly string[]).includes(value)
+  );
 }
 
 export function getGuide(slug: GuideSlug): GuideDefinition {
@@ -203,10 +199,10 @@ export function getGuide(slug: GuideSlug): GuideDefinition {
 /** Sections the reader on `platform` should see. */
 export function visibleSections(
   guide: GuideDefinition,
-  platform: string
+  platform: string,
 ): GuideSection[] {
   return guide.sections.filter(
-    (section) => !section.platform || section.platform === platform
+    (section) => !section.platform || section.platform === platform,
   );
 }
 
@@ -220,7 +216,10 @@ export interface GuideTarget {
  * Transaction-form flags → their guide section ("?" → "להסבר המלא"). Keyed by the flag's label
  * key in transactions.json; `field` is the analytics id.
  */
-export const FLAG_GUIDES: Record<string, { target: GuideTarget; field: string }> = {
+export const FLAG_GUIDES: Record<
+  string,
+  { target: GuideTarget; field: string }
+> = {
   "transactionForm.exemptIncome.label": {
     target: { slug: "transaction-types", section: "exempt-income" },
     field: "exempt",
@@ -238,7 +237,7 @@ export const FLAG_GUIDES: Record<string, { target: GuideTarget; field: string }>
     field: "chomesh_expense",
   },
   "transactionForm.chomeshDonation.label": {
-    target: { slug: "maaser-vs-chomesh", section: "donation" },
+    target: { slug: "maaser-vs-chomesh", section: "separate-tracking" },
     field: "chomesh_donation",
   },
   "transactionForm.personalFunds.label": {

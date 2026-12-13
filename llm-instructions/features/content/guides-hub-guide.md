@@ -14,13 +14,14 @@ In-app user guides: a tile at the top of About opens `/about/guides` (the list),
 | Article page | `src/pages/GuideArticlePage.tsx` |
 | Article body (shared by page and sheet) | `src/components/guides/GuideArticle.tsx`, `GuideRichText.tsx` |
 | Help sheet, and `useGuideHelp()` that opens it | `src/components/guides/GuideHelpSheet.tsx`, `useGuideHelp.tsx` |
-| "סוגי התנועות" body: simulator laid out like the add-transaction form (3 type tabs plus an "יתרת פתיחה" tab, the two choices under each tab, amount, golden chomesh toggle → live change in "יתרה למעשרות"), a 7-type recap list and a one-month example. Numbers come from `accumulateTitheBalance` (client mirror of the server balance), so they follow the app's rules | `src/components/guides/TransactionTypesGuide.tsx` |
+| "סוגי התנועות" body: simulator laid out like the add-transaction form (3 type tabs plus an "יתרת פתיחה" tab, the two choices under each tab, amount, golden chomesh toggle → live change in "יתרה למעשרות"), and a 7-type recap list. Numbers come from `accumulateTitheBalance` (client mirror of the server balance), so they follow the app's rules | `src/components/guides/TransactionTypesGuide.tsx` |
 | "מעשר או חומש" calculator above its sections: income amount + the form's golden chomesh toggle → balance change split into maaser and chomesh (`accumulateTitheBalance`) | `src/components/guides/MaaserChomeshGuide.tsx` |
 | "Book" help button | `src/components/guides/GuideHelpButton.tsx` |
 | Tests | `src/lib/guides/guides.test.ts` (registry ↔ JSON, flags, search params) |
 
 ## Rules
 - **The articles describe real behaviour.** When a feature they describe changes (form flags, balance math, standing orders, import, the assistant, privacy), update the article in the same PR. The facts each article relies on are listed in the spec §6.
+- **In-text links:** a body may hold `[label](/path?query)` (app paths only); `GuideRichText` renders a router `Link`. `guides.test.ts` checks each target route. Prefer a link where the text names a screen or another guide.
 - **Deep links use `?s=` / `?tab=`, never `#`.** The desktop app runs on hash history. Read params with `useSearch`, never `window.location.search`.
 - **Forms never navigate to a guide.** They open the help sheet (`useGuideHelp` / `GuideHelpButton`), so a half-filled form is kept and `add_transaction_form_abandoned` is not fired.
 - **No Suspense in forms.** `guides` is lazy: form code uses `useTranslation("guides", { useSuspense: false })` and shows help only when `ready`. The sheet body has its own `<Suspense>`.

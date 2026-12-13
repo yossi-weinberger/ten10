@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { FormattedText } from "@/components/halacha/FormattedText";
+import { GuideRichText } from "./GuideRichText";
 import { FlagToggleButton } from "@/components/forms/transaction-form-parts/FlagToggleButton";
 import {
   BASE_TYPE_ICON,
@@ -66,25 +66,6 @@ function balanceChange(type: TransactionType, amount: number, chomesh = false) {
   ]).total_balance;
 }
 
-/** A month in four steps, with the balance after each one. */
-const MONTH: { id: string; type: TransactionType; amount: number }[] = [
-  { id: "salary", type: "income", amount: 10000 },
-  { id: "equipment", type: "recognized-expense", amount: 1000 },
-  { id: "groceries", type: "expense", amount: 2000 },
-  { id: "donation", type: "donation", amount: 900 },
-];
-const MONTH_STEPS = MONTH.map((step, index) => ({
-  ...step,
-  balance: accumulateTitheBalance(
-    MONTH.slice(0, index + 1).map(({ type, amount }) => ({
-      date: "",
-      type,
-      amount,
-    })),
-  ).total_balance,
-}));
-const MONTH_MAX = Math.max(...MONTH_STEPS.map((step) => step.balance), 1);
-
 interface TransactionTypesGuideProps {
   /** `?s=` section: that type starts selected. */
   focusSection?: string;
@@ -95,7 +76,7 @@ interface TransactionTypesGuideProps {
 /**
  * The transaction-types guide body, laid out like the add-transaction form: the 3 type tabs
  * plus initial balance, the two choices under the chosen tab, an amount, and the change in the
- * tithe balance. Then a short summary of all 7 types and a one-month example.
+ * tithe balance. Then a short summary of all 7 types.
  */
 export function TransactionTypesGuide({
   focusSection,
@@ -276,6 +257,9 @@ export function TransactionTypesGuide({
             </div>
 
             <div className="text-center">
+              <p className="text-sm font-semibold text-muted-foreground">
+                {t(`${T}.sim.balanceLabel`)}
+              </p>
               <p
                 aria-hidden="true"
                 className={cn(
@@ -304,12 +288,6 @@ export function TransactionTypesGuide({
                     ? t(`${T}.sim.down`, { amount: money(change) })
                     : t(`${T}.sim.same`)}
               </p>
-              <FormattedText
-                as="p"
-                className="mt-1 text-xs text-muted-foreground"
-              >
-                {t(`${T}.sim.balanceNote`)}
-              </FormattedText>
             </div>
 
             <div className="space-y-1.5 rounded-lg border bg-card p-4 text-sm">
@@ -326,9 +304,10 @@ export function TransactionTypesGuide({
                   {t(`${T}.sections.${selected.id}.title`)}
                 </h2>
               </div>
-              <FormattedText as="p" className="text-foreground/90">
-                {t(`${T}.sections.${selected.id}.body`)}
-              </FormattedText>
+              <GuideRichText
+                text={t(`${T}.sections.${selected.id}.body`)}
+                className="space-y-2 text-foreground/90"
+              />
               <p className="leading-relaxed text-muted-foreground">
                 <span className="font-medium text-foreground/80">
                   {t("article.examples")}{" "}
@@ -403,61 +382,6 @@ export function TransactionTypesGuide({
             })}
           </ul>
         </div>
-      </section>
-
-      <section
-        aria-labelledby="guide-tt-month"
-        className="space-y-3 text-start"
-      >
-        <h2 id="guide-tt-month" className="text-lg font-bold">
-          {t(`${T}.month.title`)}
-        </h2>
-        <ol className="space-y-2">
-          {MONTH_STEPS.map((step, index) => {
-            const Icon = TYPE_ICON[step.type];
-            return (
-              <li
-                key={step.id}
-                className="rounded-lg border bg-card p-3 text-sm"
-              >
-                <div className="flex items-center gap-2">
-                  <span className="w-4 text-center font-semibold tabular-nums text-muted-foreground">
-                    {index + 1}
-                  </span>
-                  <span
-                    className={cn(
-                      "grid size-6 shrink-0 place-items-center rounded-full",
-                      TYPE_CHIP[step.type],
-                    )}
-                  >
-                    <Icon className="size-3" aria-hidden="true" />
-                  </span>
-                  <span className="flex-1 font-medium">
-                    {t(`${T}.month.steps.${step.id}`)}
-                  </span>
-                  <span className="tabular-nums">{money(step.amount)}</span>
-                </div>
-                <div className="mt-2 flex items-center gap-3 ps-6">
-                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
-                    <div
-                      className="h-full rounded-full bg-primary"
-                      style={{ width: `${(step.balance / MONTH_MAX) * 100}%` }}
-                    />
-                  </div>
-                  <span className="w-40 shrink-0 text-end text-muted-foreground">
-                    {t(`${T}.month.balance`)}:{" "}
-                    <span className="font-semibold tabular-nums text-foreground">
-                      {money(step.balance)}
-                    </span>
-                  </span>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-        <FormattedText as="p" className="text-sm font-medium">
-          {t(`${T}.month.end`)}
-        </FormattedText>
       </section>
     </div>
   );

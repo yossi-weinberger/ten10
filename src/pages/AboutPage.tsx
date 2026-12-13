@@ -78,18 +78,28 @@ export function AboutPage() {
                   {tGuides("hub.subtitle")}
                 </p>
                 <ul className="grid gap-2 sm:grid-cols-2">
-                  {GUIDES.slice(0, 4).map(({ slug, icon: Icon }) => (
-                    <li key={slug}>
-                      <Link
-                        to="/about/guides/$slug"
-                        params={{ slug }}
-                        className={`${insetBoxClass} flex min-h-11 items-center gap-2 text-sm font-medium text-gray-900 transition-colors hover:border-emerald-900/25 dark:text-gray-100 dark:hover:border-emerald-100/25`}
+                  {/* 4 guides; wide screens have room beside the next panel for 6. The assistant guide
+                      is gated by plan, so the tile skips it. */}
+                  {GUIDES.filter((guide) => !guide.requiresAiAssistant)
+                    .slice(0, 6)
+                    .map(({ slug, icon: Icon }, index) => (
+                      <li
+                        key={slug}
+                        className={index >= 4 ? "hidden lg:block" : undefined}
                       >
-                        <Icon className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
-                        {tGuides(`articles.${slug}.title`)}
-                      </Link>
-                    </li>
-                  ))}
+                        <Link
+                          to="/about/guides/$slug"
+                          params={{ slug }}
+                          className={`${insetBoxClass} flex min-h-11 items-center gap-2 text-sm font-medium text-gray-900 transition-colors hover:border-emerald-900/25 dark:text-gray-100 dark:hover:border-emerald-100/25`}
+                        >
+                          <Icon
+                            className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-300"
+                            aria-hidden="true"
+                          />
+                          {tGuides(`articles.${slug}.title`)}
+                        </Link>
+                      </li>
+                    ))}
                 </ul>
               </div>
 
@@ -185,7 +195,6 @@ export function AboutPage() {
                 <p className="leading-relaxed text-gray-600 dark:text-gray-300">
                   {t("institute.description")}
                 </p>
-
               </div>
 
               <div className={panelFooterClass}>

@@ -9,10 +9,7 @@ import {
   isGuideSlug,
   visibleSections,
 } from "./registry";
-import {
-  validateGuideSearch,
-  validateHalachaSearch,
-} from "./search";
+import { validateGuideSearch, validateHalachaSearch } from "./search";
 
 type Article = {
   title: string;
@@ -25,7 +22,10 @@ const articles = he.articles as Record<string, Article>;
 function get(obj: unknown, path: string): unknown {
   return path
     .split(".")
-    .reduce<unknown>((value, key) => (value as Record<string, unknown>)?.[key], obj);
+    .reduce<unknown>(
+      (value, key) => (value as Record<string, unknown>)?.[key],
+      obj,
+    );
 }
 
 describe("guides registry ↔ guides.json (he)", () => {
@@ -52,28 +52,75 @@ describe("guides registry ↔ guides.json (he)", () => {
     const tt = "articles.transaction-types";
     const mc = "articles.maaser-vs-chomesh";
     const keys = [
-      ...["hub.title", "hub.open", "hub.back", "article.back", "article.examples"],
-      ...["amount", "chomesh", "chomeshTip", "debt", "credit", "up", "down", "same", "balanceNote"].map(
-        (k) => `${tt}.sim.${k}`
+      ...[
+        "hub.title",
+        "hub.open",
+        "hub.back",
+        "article.back",
+        "article.examples",
+      ],
+      ...[
+        "amount",
+        "chomesh",
+        "chomeshTip",
+        "debt",
+        "credit",
+        "up",
+        "down",
+        "same",
+        "balanceLabel",
+      ].map((k) => `${tt}.sim.${k}`),
+      ...["income", "expense", "donation", "opening"].map(
+        (k) => `${tt}.sim.tab.${k}`,
       ),
-      ...["income", "expense", "donation", "opening"].map((k) => `${tt}.sim.tab.${k}`),
       ...["title", "effect", "none", "ofAmount"].map((k) => `${tt}.recap.${k}`),
-      ...["title", "balance", "end", "steps.salary", "steps.equipment", "steps.groceries", "steps.donation"].map(
-        (k) => `${tt}.month.${k}`
-      ),
       ...getGuide("transaction-types").sections.flatMap((s) =>
-        ["short", "examples"].map((k) => `${tt}.sections.${s.id}.${k}`)
+        ["short", "examples"].map((k) => `${tt}.sections.${s.id}.${k}`),
       ),
-      ...["amount", "chomesh", "chomeshTip", "maaser", "extra", "up", "same"].map((k) => `${mc}.sim.${k}`),
+      ...[
+        "amount",
+        "chomesh",
+        "chomeshTip",
+        "maaser",
+        "extra",
+        "up",
+        "same",
+      ].map((k) => `${mc}.sim.${k}`),
     ];
     for (const key of keys) expect(get(he, key), key).toMatch(/\S/);
+  });
+
+  it("in-text links point at real routes", () => {
+    const routes = [
+      "/about/guides",
+      "/halacha",
+      "/settings",
+      "/transactions-table",
+    ];
+    for (const [slug, article] of Object.entries(articles)) {
+      for (const [id, section] of Object.entries(article.sections)) {
+        for (const [, href] of section.body.matchAll(/\]\((\/[^)]*)\)/g)) {
+          expect(
+            routes.some(
+              (route) =>
+                href === route ||
+                href.startsWith(`${route}/`) ||
+                href.startsWith(`${route}?`),
+            ),
+            `${slug}.${id}: ${href}`,
+          ).toBe(true);
+          const guide = href.match(/^\/about\/guides\/([^?]+)/)?.[1];
+          if (guide) expect(isGuideSlug(guide), href).toBe(true);
+        }
+      }
+    }
   });
 
   it("guides.json has no article or section the registry does not show", () => {
     expect(Object.keys(articles).sort()).toEqual([...GUIDE_SLUGS].sort());
     for (const guide of GUIDES) {
       expect(Object.keys(articles[guide.slug].sections).sort()).toEqual(
-        guide.sections.map((section) => section.id).sort()
+        guide.sections.map((section) => section.id).sort(),
       );
     }
   });
@@ -82,7 +129,8 @@ describe("guides registry ↔ guides.json (he)", () => {
     for (const guide of GUIDES) {
       const ids = guide.sections.map((section) => section.id);
       expect(new Set(ids).size, guide.slug).toBe(ids.length);
-      for (const id of ids) expect(validateGuideSearch({ s: id })).toEqual({ s: id });
+      for (const id of ids)
+        expect(validateGuideSearch({ s: id })).toEqual({ s: id });
     }
   });
 
@@ -118,7 +166,9 @@ describe("platform sections", () => {
   it("shows web-only sections on web and desktop-only sections on desktop", () => {
     const guide = getGuide("standing-orders");
     const web = visibleSections(guide, "web").map((section) => section.id);
-    const desktop = visibleSections(guide, "desktop").map((section) => section.id);
+    const desktop = visibleSections(guide, "desktop").map(
+      (section) => section.id,
+    );
     expect(web).toContain("when-created-web");
     expect(web).not.toContain("when-created-desktop");
     expect(desktop).toContain("when-created-desktop");
@@ -126,9 +176,11 @@ describe("platform sections", () => {
   });
 
   it("marks only the assistant guide as needing the assistant", () => {
-    expect(GUIDES.filter((guide) => guide.requiresAiAssistant).map((guide) => guide.slug)).toEqual([
-      "ai-chat",
-    ]);
+    expect(
+      GUIDES.filter((guide) => guide.requiresAiAssistant).map(
+        (guide) => guide.slug,
+      ),
+    ).toEqual(["ai-chat"]);
   });
 });
 
@@ -136,7 +188,9 @@ describe("search params", () => {
   it("accepts only known values", () => {
     expect(validateGuideSearch({ s: "<script>" })).toEqual({});
     expect(validateGuideSearch({ s: 3 })).toEqual({});
-    expect(validateHalachaSearch({ tab: "expenses" })).toEqual({ tab: "expenses" });
+    expect(validateHalachaSearch({ tab: "expenses" })).toEqual({
+      tab: "expenses",
+    });
     expect(validateHalachaSearch({ tab: "nope" })).toEqual({});
   });
 
