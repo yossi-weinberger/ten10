@@ -18,6 +18,10 @@ export const LANDING_PATH = "/landing";
 export const INSTITUTE_URL = "https://veahavta-kamocha.org/";
 const SUPPORT_EMAIL = "support@ten10-app.com";
 const LOGO_URL = `${SITE_URL}/icon-512.png`;
+/** 1200x630 share preview (public/og-image.png), used by "/" and /landing. */
+export const OG_IMAGE_URL = `${SITE_URL}/og-image.png`;
+/** The untouched SPA shell that every route except "/" and /landing falls back to (see planStaticPages). */
+export const APP_SHELL_FILE = "app-shell.html";
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 export type LandingLocale = { [key: string]: Json };
@@ -324,7 +328,12 @@ export function renderLandingHtml(
   html = replaceOnce(
     html,
     /<meta property="og:image" content="[^"]*" \/>/,
-    metaTag("property", "og:image", LOGO_URL)
+    [
+      metaTag("property", "og:image", OG_IMAGE_URL),
+      '<meta property="og:image:type" content="image/png" />',
+      '<meta property="og:image:width" content="1200" />',
+      '<meta property="og:image:height" content="630" />',
+    ].join("\n    ")
   );
   html = replaceOnce(
     html,
@@ -344,7 +353,7 @@ export function renderLandingHtml(
   html = replaceOnce(
     html,
     /<meta property="twitter:image" content="[^"]*" \/>/,
-    metaTag("property", "twitter:image", LOGO_URL)
+    metaTag("property", "twitter:image", OG_IMAGE_URL)
   );
   html = replaceOnce(
     html,
@@ -357,4 +366,25 @@ export function renderLandingHtml(
     `<div id="root">\n${renderLandingBody(he, en)}\n</div>`
   );
   return html;
+}
+
+/**
+ * The static HTML files of a web build, keyed by path inside dist/.
+ *
+ * Vercel serves a file before it applies rewrites, so "/" can only differ from the other app
+ * routes if it is its own file. "/" and /landing get the landing snapshot (the same bytes for
+ * every visitor, canonical /landing); every other route falls back to the untouched SPA shell,
+ * which vercel.json rewrites to APP_SHELL_FILE.
+ */
+export function planStaticPages(
+  indexHtml: string,
+  heLocale: LandingLocale,
+  enLocale: LandingLocale
+): Record<string, string> {
+  const snapshot = renderLandingHtml(indexHtml, heLocale, enLocale);
+  return {
+    "index.html": snapshot,
+    [`${LANDING_PATH.slice(1)}/index.html`]: snapshot,
+    [APP_SHELL_FILE]: indexHtml,
+  };
 }
