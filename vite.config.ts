@@ -9,7 +9,8 @@ import {
   shareTargetBuildEnabled,
 } from "./src/lib/ai/share-target-manifest";
 import {
-  planStaticPages,
+  LANDING_PATH,
+  renderLandingHtml,
   type LandingLocale,
 } from "./src/lib/seo/landingSnapshot";
 
@@ -28,10 +29,8 @@ function shareTargetManifestPlugin(): Plugin {
 }
 
 /**
- * Writes the static, crawler-readable landing pages (see src/lib/seo/landingSnapshot.ts):
- * dist/index.html ("/") and dist/landing/index.html get the landing snapshot, and the original
- * SPA shell moves to dist/app-shell.html for every other route (vercel.json rewrites to it).
- * Web builds only; Tauri builds are untouched.
+ * Writes dist/landing/index.html: index.html plus a static, crawler-readable copy of the public
+ * landing page (see src/lib/seo/landingSnapshot.ts). Web builds only; Tauri builds are untouched.
  */
 function landingSnapshotPlugin(): Plugin {
   return {
@@ -43,12 +42,12 @@ function landingSnapshotPlugin(): Plugin {
           readFileSync(path.resolve("public/locales", lang, "landing.json"), "utf8")
         ) as LandingLocale;
       const indexHtml = readFileSync(path.resolve("dist/index.html"), "utf8");
-      const pages = planStaticPages(indexHtml, readLocale("he"), readLocale("en"));
-      for (const [file, html] of Object.entries(pages)) {
-        const target = path.resolve("dist", file);
-        mkdirSync(path.dirname(target), { recursive: true });
-        writeFileSync(target, html);
-      }
+      const outDir = path.resolve("dist", LANDING_PATH.slice(1));
+      mkdirSync(outDir, { recursive: true });
+      writeFileSync(
+        path.join(outDir, "index.html"),
+        renderLandingHtml(indexHtml, readLocale("he"), readLocale("en"))
+      );
     },
   };
 }
