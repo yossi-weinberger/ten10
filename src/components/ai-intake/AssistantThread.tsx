@@ -45,20 +45,10 @@ const ASSISTANT_TEXT_KINDS: ReadonlySet<ReplyBlock["kind"]> = new Set<ReplyBlock
   "status",
 ]);
 
-/**
- * A question whose chips are the only way on (askFamily) renders nothing once its turn is
- * history, because ChoiceRow returns null when disabled. Don't leave an empty bubble around it.
- * A past askIntent keeps its question text instead (see HistoryAskIntent).
- */
-function rendersInHistory(block: ReplyBlock, interactive: boolean): boolean {
-  if (interactive) return true;
-  return block.kind !== "askFamily";
-}
-
-/** A past askIntent keeps its question text as a normal assistant bubble, without the choice chips. */
-function HistoryAskIntent() {
+/** A past askIntent or askFamily keeps its question text as a normal assistant bubble, without the choice chips. */
+function HistoryQuestion({ kind }: { kind: "askIntent" | "askFamily" }) {
   const { t } = useTranslation("navigation");
-  return <p className="text-sm font-medium">{t("aiIntake.askIntent")}</p>;
+  return <p className="text-sm font-medium">{t(`aiIntake.${kind}`)}</p>;
 }
 
 /** An assistant text reply, on the logical end side (left in Hebrew, right in English), in the outline bubble so it differs from the user's filled one. */
@@ -111,7 +101,7 @@ function savedCardFooter(blocks: ReplyBlock[], interactive: boolean, handlers: R
 
 /**
  * Whether a reply block puts anything on screen, mirroring the skips in the block list below.
- * A history reply with no visible block at all (for example a past askFamily) gets no row, so no orphan avatar.
+ * A history reply with no visible block at all (for example a past reply that is only an undo) gets no row, so no orphan avatar.
  */
 function blockVisible(
   blocks: ReplyBlock[],
@@ -124,7 +114,6 @@ function blockVisible(
   if (savedAt >= 0 && (block.kind === "receipt" || (index > savedAt && (block.kind === "status" || block.kind === "undo")))) return false;
   if (block.kind === "undo" && (blocks[index - 1]?.kind === "status" || !interactive)) return false;
   if (block.kind === "thinking" && block.phase === "voice" && transcribing) return false;
-  if (!interactive && block.kind === "askFamily") return false;
   return true;
 }
 
@@ -327,11 +316,11 @@ export function AssistantThread({
                                   // A flex column, so the bubble's align="end" (align-self) applies and replies sit on the logical end side.
                                   className={undo ? "flex flex-wrap items-center justify-between gap-2" : "flex flex-col"}
                                 >
-                                  {block.kind === "askIntent" && !turn.interactive ? (
+                                  {(block.kind === "askIntent" || block.kind === "askFamily") && !turn.interactive ? (
                                     <AssistantBubble>
-                                      <HistoryAskIntent />
+                                      <HistoryQuestion kind={block.kind} />
                                     </AssistantBubble>
-                                  ) : ASSISTANT_TEXT_KINDS.has(block.kind) && rendersInHistory(block, turn.interactive) ? (
+                                  ) : ASSISTANT_TEXT_KINDS.has(block.kind) ? (
                                     <AssistantBubble>{view}</AssistantBubble>
                                   ) : (
                                     view

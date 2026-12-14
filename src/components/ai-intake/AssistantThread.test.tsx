@@ -290,11 +290,42 @@ describe("AssistantThread", () => {
       expect(bubbles[0]!.querySelectorAll("button").length).toBeGreaterThan(0);
     });
 
+    it("keeps a past askFamily's question text as an assistant bubble, without its chips", () => {
+      const { container } = render(
+        <AssistantThread
+          {...base}
+          history={[{ id: "old", user: { kind: "text", text: "כמה" }, blocks: [{ kind: "askFamily", source: "question" }] }]}
+          active={{ kind: "text", text: "שאלה" }}
+          activeBlocks={[{ kind: "askAmount" }]}
+        />
+      );
+      const bubbles = [...container.querySelectorAll('[data-speaker="assistant"]')].filter((b) => !b.closest('[data-slot="assistant-intro"]'));
+      expect(bubbles).toHaveLength(2);
+      expect(bubbles[0]?.textContent).toContain("aiIntake.askFamily");
+      expect(bubbles[0]?.querySelectorAll("button")).toHaveLength(0);
+      // intro avatar + the past askFamily's avatar + the active reply's avatar.
+      expect(container.querySelectorAll('[role="log"] [data-slot="message-avatar"]')).toHaveLength(3);
+    });
+
+    it("still shows the choice chips on the active askFamily", () => {
+      const { container } = render(
+        <AssistantThread
+          {...base}
+          active={{ kind: "text", text: "כמה" }}
+          activeBlocks={[{ kind: "askFamily", source: "question" }]}
+          interactiveActive
+        />
+      );
+      const bubbles = [...container.querySelectorAll('[data-speaker="assistant"]')].filter((b) => !b.closest('[data-slot="assistant-intro"]'));
+      expect(bubbles).toHaveLength(1);
+      expect(bubbles[0]!.querySelectorAll("button").length).toBeGreaterThan(0);
+    });
+
     it("renders no orphan avatar when a history reply has no visible content", () => {
       const { container } = render(
         <AssistantThread
           {...base}
-          history={[{ id: "old", user: { kind: "text", text: "משהו" }, blocks: [{ kind: "askFamily", source: "question" }] }]}
+          history={[{ id: "old", user: { kind: "text", text: "משהו" }, blocks: [{ kind: "undo" }] }]}
           active={{ kind: "text", text: "שאלה" }}
           activeBlocks={[{ kind: "askAmount" }]}
         />
