@@ -255,6 +255,21 @@ describe("AssistantThread", () => {
       expect(bubbleOf(screen.getByText("aiIntake.askIntent"))).toHaveAttribute("data-speaker", "assistant");
     });
 
+    it("does not leave an empty bubble when an earlier chip question is now history", () => {
+      const { container } = render(
+        <AssistantThread
+          {...base}
+          history={[{ id: "old", user: { kind: "text", text: "משהו" }, blocks: [{ kind: "askIntent" }] }]}
+          active={{ kind: "text", text: "שאלה" }}
+          activeBlocks={[{ kind: "askAmount" }]}
+        />
+      );
+      const bubbles = [...container.querySelectorAll('[data-speaker="assistant"]')];
+      expect(bubbles).toHaveLength(1);
+      expect(bubbles[0]?.textContent).toContain("aiIntake.askAmount");
+      expect(bubbles.every((b) => (b.textContent ?? "").trim().length > 0)).toBe(true);
+    });
+
     it("leaves card replies unwrapped", () => {
       const { container } = render(
         <AssistantThread

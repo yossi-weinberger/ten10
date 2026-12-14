@@ -45,6 +45,15 @@ const ASSISTANT_TEXT_KINDS: ReadonlySet<ReplyBlock["kind"]> = new Set<ReplyBlock
   "status",
 ]);
 
+/**
+ * A question whose chips are the only way on (askIntent, askFamily) renders nothing once its turn is
+ * history, because ChoiceRow returns null when disabled. Don't leave an empty bubble around it.
+ */
+function rendersInHistory(block: ReplyBlock, interactive: boolean): boolean {
+  if (interactive) return true;
+  return block.kind !== "askIntent" && block.kind !== "askFamily";
+}
+
 /** An assistant text reply, on the start side, in the outline bubble so it differs from the user's filled one. */
 function AssistantBubble({ children }: { children: ReactNode }) {
   return (
@@ -277,7 +286,7 @@ export function AssistantThread({
                                   variants={reduce ? undefined : fieldVariants}
                                   className={undo ? "flex flex-wrap items-center justify-between gap-2" : undefined}
                                 >
-                                  {ASSISTANT_TEXT_KINDS.has(block.kind) ? <AssistantBubble>{view}</AssistantBubble> : view}
+                                  {ASSISTANT_TEXT_KINDS.has(block.kind) && rendersInHistory(block, turn.interactive) ? <AssistantBubble>{view}</AssistantBubble> : view}
                                   {undo ? <ReplyBlockView block={undo} interactive={turn.interactive} handlers={handlers} limitInfo={limitInfo} /> : null}
                                 </motion.div>
                               );
