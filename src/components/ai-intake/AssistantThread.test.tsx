@@ -257,7 +257,7 @@ describe("AssistantThread", () => {
       expect(bubbleOf(screen.getByText("aiIntake.askIntent"))).toHaveAttribute("data-speaker", "assistant");
     });
 
-    it("does not leave an empty bubble when an earlier chip question is now history", () => {
+    it("keeps a past askIntent's question text as an assistant bubble, without its chips", () => {
       const { container } = render(
         <AssistantThread
           {...base}
@@ -268,9 +268,42 @@ describe("AssistantThread", () => {
       );
       // The opening intro is an assistant bubble too; only the replies are counted here.
       const bubbles = [...container.querySelectorAll('[data-speaker="assistant"]')].filter((b) => !b.closest('[data-slot="assistant-intro"]'));
+      expect(bubbles).toHaveLength(2);
+      expect(bubbles[0]?.textContent).toContain("aiIntake.askIntent");
+      expect(bubbles[0]?.querySelectorAll("button")).toHaveLength(0);
+      expect(bubbles[1]?.textContent).toContain("aiIntake.askAmount");
+      expect(bubbles.every((b) => (b.textContent ?? "").trim().length > 0)).toBe(true);
+    });
+
+    it("still shows the choice chips on the active askIntent", () => {
+      const { container } = render(
+        <AssistantThread
+          {...base}
+          active={{ kind: "text", text: "זה" }}
+          activeBlocks={[{ kind: "askIntent" }]}
+          interactiveActive
+        />
+      );
+      const bubbles = [...container.querySelectorAll('[data-speaker="assistant"]')].filter((b) => !b.closest('[data-slot="assistant-intro"]'));
+      expect(bubbles).toHaveLength(1);
+      expect(bubbles[0]?.textContent).toContain("aiIntake.askIntent");
+      expect(bubbles[0]!.querySelectorAll("button").length).toBeGreaterThan(0);
+    });
+
+    it("renders no orphan avatar when a history reply has no visible content", () => {
+      const { container } = render(
+        <AssistantThread
+          {...base}
+          history={[{ id: "old", user: { kind: "text", text: "משהו" }, blocks: [{ kind: "askFamily", source: "question" }] }]}
+          active={{ kind: "text", text: "שאלה" }}
+          activeBlocks={[{ kind: "askAmount" }]}
+        />
+      );
+      // intro avatar + the active reply's avatar; the empty history reply adds none.
+      expect(container.querySelectorAll('[role="log"] [data-slot="message-avatar"]')).toHaveLength(2);
+      const bubbles = [...container.querySelectorAll('[data-speaker="assistant"]')].filter((b) => !b.closest('[data-slot="assistant-intro"]'));
       expect(bubbles).toHaveLength(1);
       expect(bubbles[0]?.textContent).toContain("aiIntake.askAmount");
-      expect(bubbles.every((b) => (b.textContent ?? "").trim().length > 0)).toBe(true);
     });
 
     it("leaves card replies unwrapped", () => {
