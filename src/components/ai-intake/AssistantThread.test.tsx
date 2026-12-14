@@ -384,6 +384,20 @@ describe("AssistantThread", () => {
       }
     });
 
+    it("puts each assistant reply bubble in a flex column so its end alignment applies", () => {
+      const { container } = render(
+        <AssistantThread
+          {...base}
+          active={{ kind: "text", text: "שאלה" }}
+          activeBlocks={[{ kind: "status", status: "saved" }]}
+          interactiveActive={false}
+        />
+      );
+      const reply = container.querySelector('[role="log"] [data-speaker="assistant"]:not([data-slot="assistant-intro"] *)')!;
+      // align-self only takes effect when the parent is a flex container.
+      expect(reply.parentElement).toHaveClass("flex", "flex-col");
+    });
+
     it("gives the persistent intro in the thread the assistant avatar", () => {
       const { container } = render(
         <AssistantThread

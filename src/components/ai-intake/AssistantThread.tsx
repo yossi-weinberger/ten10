@@ -294,7 +294,8 @@ export function AssistantThread({
                                 <motion.div
                                   key={`${block.kind}-${index}`}
                                   variants={reduce ? undefined : fieldVariants}
-                                  className={undo ? "flex flex-wrap items-center justify-between gap-2" : undefined}
+                                  // A flex column, so the bubble's align="end" (align-self) applies and replies sit on the logical end side.
+                                  className={undo ? "flex flex-wrap items-center justify-between gap-2" : "flex flex-col"}
                                 >
                                   {ASSISTANT_TEXT_KINDS.has(block.kind) && rendersInHistory(block, turn.interactive) ? <AssistantBubble>{view}</AssistantBubble> : view}
                                   {undo ? <ReplyBlockView block={undo} interactive={turn.interactive} handlers={handlers} limitInfo={limitInfo} /> : null}
