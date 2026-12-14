@@ -199,4 +199,105 @@ describe("AssistantThread", () => {
     expect(onVoice).toHaveBeenCalledTimes(1);
     expect(onSuggestion).not.toHaveBeenCalled();
   });
+
+  describe("chat bubbles", () => {
+    const base = {
+      history: [],
+      active: null,
+      activeBlocks: [],
+      interactiveActive: true,
+      onSuggestion: vi.fn(),
+      handlers,
+    };
+    const bubbleOf = (el: Element | null) => el?.closest('[data-slot="bubble"]') ?? null;
+
+    it("puts the opening intro inside an assistant bubble on the start side", () => {
+      const { container } = render(<AssistantThread {...base} opening={{ name: null, line: "aiIntake.openingBalance" }} />);
+      const intro = screen.getByText("aiIntake.openingBalance");
+      const bubble = bubbleOf(intro);
+      expect(bubble).not.toBeNull();
+      expect(bubble).toHaveAttribute("data-speaker", "assistant");
+      expect(bubble).toHaveAttribute("data-align", "start");
+      expect(bubble).toHaveAttribute("data-variant", "outline");
+      expect(bubbleOf(container.querySelector('[data-slot="empty-title"]'))).toBe(bubble);
+    });
+
+    it("shows the user message and an assistant text reply as bubbles on opposite sides with different colours", () => {
+      render(
+        <AssistantThread
+          {...base}
+          active={{ kind: "text", text: "שילמתי ₪1,250" }}
+          activeBlocks={[{ kind: "status", status: "saved" }]}
+          interactiveActive={false}
+        />
+      );
+      const user = bubbleOf(screen.getByText("שילמתי ₪1,250"));
+      expect(user).toHaveAttribute("data-speaker", "user");
+      expect(user).toHaveAttribute("data-align", "end");
+      expect(user).toHaveAttribute("data-variant", "default");
+      expect(user?.querySelector('[data-slot="bubble-content"]')).toHaveAttribute("dir", "auto");
+
+      const reply = bubbleOf(screen.getByText("aiIntake.saved"));
+      expect(reply).toHaveAttribute("data-speaker", "assistant");
+      expect(reply).toHaveAttribute("data-align", "start");
+      expect(reply).not.toHaveAttribute("data-variant", user?.getAttribute("data-variant") ?? "");
+      expect(reply?.querySelector('[data-slot="bubble-content"]')).toHaveAttribute("dir", "auto");
+    });
+
+    it("wraps a question with chips in an assistant bubble", () => {
+      render(
+        <AssistantThread
+          {...base}
+          active={{ kind: "text", text: "משהו" }}
+          activeBlocks={[{ kind: "askIntent" }]}
+        />
+      );
+      expect(bubbleOf(screen.getByText("aiIntake.askIntent"))).toHaveAttribute("data-speaker", "assistant");
+    });
+
+    it("leaves card replies unwrapped", () => {
+      const { container } = render(
+        <AssistantThread
+          {...base}
+          history={[
+            {
+              id: "card-turn",
+              user: { kind: "text", text: "כמה תרמתי השנה?" },
+              blocks: [{ kind: "dataAnswer", reply: {
+                status: "ready",
+                year: 2024,
+                month: null,
+                measure: "sum",
+                type: "donation",
+                paymentMethod: null,
+                recipient: null,
+                category: null,
+                from: "2024-01-01",
+                to: "2024-12-31",
+                total: 20496.8,
+                count: 5,
+                currency: "ILS",
+              }}],
+            },
+          ]}
+        />
+      );
+      const card = container.querySelector('.bg-card.rounded-lg');
+      expect(card).not.toBeNull();
+      expect(bubbleOf(card)).toBeNull();
+      // Only the user's own message is a bubble in this turn.
+      expect(container.querySelectorAll('[data-speaker="assistant"]')).toHaveLength(0);
+    });
+
+    it("leaves the thinking indicator unwrapped", () => {
+      const { container } = render(
+        <AssistantThread
+          {...base}
+          active={{ kind: "text", text: "שאלה" }}
+          activeBlocks={[{ kind: "thinking", phase: "reading" }]}
+        />
+      );
+      expect(bubbleOf(container.querySelector('[role="status"]'))).toBeNull();
+    });
+  });
 });

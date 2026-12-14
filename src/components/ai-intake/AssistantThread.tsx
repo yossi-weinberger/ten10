@@ -1,8 +1,9 @@
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { ArrowDown, BookOpen, ChartColumn, FileText, Mic, Receipt, Repeat, Scale } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { PH_SENSITIVE_PROPS } from "@/lib/analytics/posthog-masking";
+import { cn } from "@/lib/utils";
 import {
   Attachment,
   AttachmentContent,
@@ -27,6 +28,31 @@ import type { SavedFooter } from "./blocks/SavedLine";
 import { blockListVariants, fieldVariants, greetingKey, turnVariants } from "./assistant-motion";
 import type { AssistantTurn, ReplyBlock, UserTurn } from "./assistant-reply-view";
 import { ReplyBlockView, type ReplyHandlers } from "./ReplyBlockView";
+
+/**
+ * Assistant replies that are plain text or a question with chips. Everything else
+ * (draft, answer, halacha, inspiration, rule, rabbi and duplicate cards, receipts, undo) stays as it is.
+ */
+const ASSISTANT_TEXT_KINDS: ReadonlySet<ReplyBlock["kind"]> = new Set<ReplyBlock["kind"]>([
+  "intent",
+  "askIntent",
+  "askFamily",
+  "nameMissing",
+  "dataNotice",
+  "askType",
+  "askSpecial",
+  "askAmount",
+  "status",
+]);
+
+/** An assistant text reply, on the start side, in the outline bubble so it differs from the user's filled one. */
+function AssistantBubble({ children }: { children: ReactNode }) {
+  return (
+    <Bubble align="start" variant="outline" data-speaker="assistant" className="max-w-[85%]">
+      <BubbleContent dir="auto" className="text-start">{children}</BubbleContent>
+    </Bubble>
+  );
+}
 
 /** One chip per capability, its icon tinted like the cards it leads to. "receipt" opens the file picker; the others send their text. */
 const SUGGESTIONS = [
@@ -84,8 +110,8 @@ function UserBubble({ turn, scanning }: { turn: UserTurn; scanning: boolean }) {
     );
   }
   return (
-    <Bubble align="end" variant="muted">
-      <BubbleContent {...PH_SENSITIVE_PROPS}>
+    <Bubble align="end" variant="default" data-speaker="user" className="max-w-[85%]">
+      <BubbleContent dir="auto" {...PH_SENSITIVE_PROPS}>
         {turn.kind === "voice" ? <Mic className="me-1 inline size-3.5" aria-hidden /> : null}
         {turn.text}
       </BubbleContent>
@@ -132,10 +158,15 @@ export function AssistantThread({
       // Scrolls; auto margins center it but keep the top reachable when the screen is short or the keyboard is open.
       <Empty className="h-full min-h-0 justify-start gap-4 overflow-y-auto border-0 p-4 md:p-6">
         {/* No mark here: the panel's header already shows it. */}
-        <EmptyHeader className="mt-auto shrink-0">
-          <EmptyTitle {...(opening?.name ? PH_SENSITIVE_PROPS : {})}>{greeting}</EmptyTitle>
-          <EmptyDescription {...(opening?.line ? PH_SENSITIVE_PROPS : {})}>{opening?.line ?? t("aiIntake.emptyDescription")}</EmptyDescription>
-        </EmptyHeader>
+        {/* The opening reads as the assistant's first chat message: a bubble on the start side. */}
+        <div className="mt-auto flex w-full shrink-0 justify-start">
+          <AssistantBubble>
+            <EmptyHeader className="max-w-none items-start gap-1 text-start">
+              <EmptyTitle {...(opening?.name ? PH_SENSITIVE_PROPS : {})} className={cn("text-base", opening?.name && PH_SENSITIVE_PROPS.className)}>{greeting}</EmptyTitle>
+              <EmptyDescription {...(opening?.line ? PH_SENSITIVE_PROPS : {})} className={cn("text-foreground", opening?.line && PH_SENSITIVE_PROPS.className)}>{opening?.line ?? t("aiIntake.emptyDescription")}</EmptyDescription>
+            </EmptyHeader>
+          </AssistantBubble>
+        </div>
         <input
           ref={fileRef}
           type="file"
@@ -231,19 +262,22 @@ export function AssistantThread({
                               if (block.kind === "thinking" && block.phase === "voice" && transcribing) return null;
                               const next = turn.blocks[index + 1];
                               const undo = block.kind === "status" && next?.kind === "undo" && turn.interactive ? next : null;
+                              const view = (
+                                <ReplyBlockView
+                                  block={block}
+                                  interactive={turn.interactive}
+                                  handlers={handlers}
+                                  footer={index === saved.at ? saved.footer : undefined}
+                                  limitInfo={limitInfo}
+                                />
+                              );
                               return (
                                 <motion.div
                                   key={`${block.kind}-${index}`}
                                   variants={reduce ? undefined : fieldVariants}
                                   className={undo ? "flex flex-wrap items-center justify-between gap-2" : undefined}
                                 >
-                                  <ReplyBlockView
-                                    block={block}
-                                    interactive={turn.interactive}
-                                    handlers={handlers}
-                                    footer={index === saved.at ? saved.footer : undefined}
-                                    limitInfo={limitInfo}
-                                  />
+                                  {ASSISTANT_TEXT_KINDS.has(block.kind) ? <AssistantBubble>{view}</AssistantBubble> : view}
                                   {undo ? <ReplyBlockView block={undo} interactive={turn.interactive} handlers={handlers} limitInfo={limitInfo} /> : null}
                                 </motion.div>
                               );
