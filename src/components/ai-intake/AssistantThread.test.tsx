@@ -118,7 +118,7 @@ describe("AssistantThread", () => {
     const assistantMessage = newTurnMessages[1];
     
     expect(userMessage).toBeDefined();
-    expect(userMessage?.getAttribute('data-align')).toBe('end');
+    expect(userMessage?.getAttribute('data-align')).toBe('start');
     
     expect(assistantMessage).toBeDefined();
     const skeleton = assistantMessage?.querySelector('[role="status"]');
@@ -212,13 +212,14 @@ describe("AssistantThread", () => {
     };
     const bubbleOf = (el: Element | null) => el?.closest('[data-slot="bubble"]') ?? null;
 
-    it("puts the opening intro inside an assistant bubble on the start side", () => {
+    it("puts the opening intro inside an assistant bubble on the logical end side, with the avatar", () => {
       const { container } = render(<AssistantThread {...base} opening={{ name: null, line: "aiIntake.openingBalance" }} />);
       const intro = screen.getByText("aiIntake.openingBalance");
       const bubble = bubbleOf(intro);
       expect(bubble).not.toBeNull();
       expect(bubble).toHaveAttribute("data-speaker", "assistant");
-      expect(bubble).toHaveAttribute("data-align", "start");
+      expect(bubble).toHaveAttribute("data-align", "end");
+      expect(container.querySelector('[data-slot="assistant-intro"] [data-slot="message-avatar"]')).not.toBeNull();
       expect(bubble).toHaveAttribute("data-variant", "outline");
       expect(bubbleOf(container.querySelector('[data-slot="empty-title"]'))).toBe(bubble);
     });
@@ -234,13 +235,13 @@ describe("AssistantThread", () => {
       );
       const user = bubbleOf(screen.getByText("שילמתי ₪1,250"));
       expect(user).toHaveAttribute("data-speaker", "user");
-      expect(user).toHaveAttribute("data-align", "end");
+      expect(user).toHaveAttribute("data-align", "start");
       expect(user).toHaveAttribute("data-variant", "default");
       expect(user?.querySelector('[data-slot="bubble-content"]')).toHaveAttribute("dir", "auto");
 
       const reply = bubbleOf(screen.getByText("aiIntake.saved"));
       expect(reply).toHaveAttribute("data-speaker", "assistant");
-      expect(reply).toHaveAttribute("data-align", "start");
+      expect(reply).toHaveAttribute("data-align", "end");
       expect(reply).not.toHaveAttribute("data-variant", user?.getAttribute("data-variant") ?? "");
       expect(reply?.querySelector('[data-slot="bubble-content"]')).toHaveAttribute("dir", "auto");
     });
@@ -317,7 +318,7 @@ describe("AssistantThread", () => {
       );
       expect(bubbleOf(container.querySelector('[role="status"]'))).toBeNull();
     });
-    it.each(["rtl", "ltr"] as const)("pins the user bubble to the physical right and assistant bubbles to the physical left (%s)", (dir) => {
+    it.each(["rtl", "ltr"] as const)("mirrors by language: user bubble on the logical start side, assistant reply on the logical end side (%s)", (dir) => {
       document.documentElement.dir = dir;
       try {
         const { container } = render(
@@ -328,18 +329,21 @@ describe("AssistantThread", () => {
             interactiveActive={false}
           />
         );
-        const user = container.querySelector('[data-speaker="user"]');
-        const reply = container.querySelector('[data-speaker="assistant"]');
-        expect(user).toHaveClass("ltr:ml-auto");
-        expect(user).not.toHaveClass("ltr:mr-auto");
-        expect(reply).toHaveClass("ltr:mr-auto");
-        expect(reply).not.toHaveClass("ltr:ml-auto");
+        const user = container.querySelector('[data-speaker="user"]')!;
+        const reply = container.querySelector('[role="log"] [data-speaker="assistant"]:not([data-slot="assistant-intro"] *)')!;
+        expect(user).toHaveAttribute("data-align", "start");
+        expect(user.closest('[data-slot="message"]')).toHaveAttribute("data-align", "start");
+        expect(reply).toHaveAttribute("data-align", "end");
+        // No physical-side overrides remain.
+        for (const el of [user, reply]) {
+          expect(el.className).not.toMatch(/(^|\s)(ltr:|rtl:)?m[lr]-auto(\s|$)/);
+        }
       } finally {
         document.documentElement.dir = "";
       }
     });
 
-    it("places the opening intro after the suggestion chips, on the physical left", () => {
+    it("places the opening intro after the suggestion chips, on the assistant's logical end side", () => {
       const { container } = render(<AssistantThread {...base} opening={{ name: null, line: "aiIntake.openingBalance" }} />);
       const intro = container.querySelector('[data-slot="assistant-intro"]');
       const chips = screen.getByText("הוצאה חדשה").closest("button")?.parentElement?.parentElement;
@@ -347,13 +351,14 @@ describe("AssistantThread", () => {
       expect(chips).not.toBeNull();
       // chips precede the intro in document order
       expect(chips!.compareDocumentPosition(intro!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      expect(intro).toHaveAttribute("dir", "ltr");
-      expect(bubbleOf(screen.getByText("aiIntake.openingBalance"))).toHaveClass("ltr:mr-auto");
+      expect(intro).not.toHaveAttribute("dir");
+      expect(intro).toHaveClass("flex-row-reverse");
+      expect(bubbleOf(screen.getByText("aiIntake.openingBalance"))).toHaveAttribute("data-align", "end");
       // the chips block is pushed to the bottom together with the intro
       expect(chips).toHaveClass("mt-auto");
     });
 
-    it.each(["rtl", "ltr"] as const)("keeps the assistant avatar on the physical left, beside the assistant bubbles (%s)", (dir) => {
+    it.each(["rtl", "ltr"] as const)("shows the assistant avatar at every width, on the logical end side beside the assistant bubbles (%s)", (dir) => {
       document.documentElement.dir = dir;
       try {
         const { container } = render(
@@ -364,16 +369,35 @@ describe("AssistantThread", () => {
             interactiveActive={false}
           />
         );
-        const avatar = container.querySelector('[data-slot="message-avatar"]');
+        const reply = container.querySelector('[role="log"] [data-speaker="assistant"]:not([data-slot="assistant-intro"] *)')!;
+        const row = reply.closest('[data-slot="message"]')!;
+        const avatar = row.querySelector('[data-slot="message-avatar"]');
         expect(avatar).not.toBeNull();
-        const row = avatar!.closest('[data-slot="message"]')!;
-        // In RTL the row is reversed so the first child (the avatar) lands on the physical left; in LTR the normal order already does.
-        expect(row).toHaveClass("rtl:flex-row-reverse");
+        // Reversed row: the avatar, first in the DOM, lands on the logical end side in both directions.
+        expect(row).toHaveClass("flex-row-reverse");
+        expect(row).not.toHaveClass("rtl:flex-row-reverse");
         expect(row.firstElementChild).toBe(avatar);
-        expect(row).toHaveAttribute("data-align", "start");
+        // Not hidden on narrow phones any more.
+        expect(avatar!.className).not.toMatch(/(^|\s|:)hidden(\s|$)/);
       } finally {
         document.documentElement.dir = "";
       }
+    });
+
+    it("gives the persistent intro in the thread the assistant avatar", () => {
+      const { container } = render(
+        <AssistantThread
+          {...base}
+          active={{ kind: "text", text: "שאלה" }}
+          activeBlocks={[{ kind: "status", status: "saved" }]}
+          interactiveActive={false}
+        />
+      );
+      const intro = container.querySelector('[role="log"] [data-slot="assistant-intro"]')!;
+      const avatar = intro.querySelector('[data-slot="message-avatar"]');
+      expect(avatar).not.toBeNull();
+      expect(avatar!.className).not.toMatch(/(^|\s|:)hidden(\s|$)/);
+      expect(intro.firstElementChild).toBe(avatar);
     });
 
     it("keeps the opening intro as the first item of the thread after a message is sent", () => {

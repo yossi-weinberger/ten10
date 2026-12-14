@@ -54,11 +54,10 @@ function rendersInHistory(block: ReplyBlock, interactive: boolean): boolean {
   return block.kind !== "askIntent" && block.kind !== "askFamily";
 }
 
-/** An assistant text reply, on the start side, in the outline bubble so it differs from the user's filled one. */
+/** An assistant text reply, on the logical end side (left in Hebrew, right in English), in the outline bubble so it differs from the user's filled one. */
 function AssistantBubble({ children }: { children: ReactNode }) {
   return (
-    // Physical sides, as in WhatsApp: the assistant is always on the left, in Hebrew and in English.
-    <Bubble align="start" variant="outline" data-speaker="assistant" className="ltr:mr-auto rtl:mr-auto max-w-[85%]">
+    <Bubble align="end" variant="outline" data-speaker="assistant" className="max-w-[85%]">
       <BubbleContent dir="auto" className="text-start">{children}</BubbleContent>
     </Bubble>
   );
@@ -106,7 +105,7 @@ function savedCardFooter(blocks: ReplyBlock[], interactive: boolean, handlers: R
 function UserBubble({ turn, scanning }: { turn: UserTurn; scanning: boolean }) {
   if (turn.kind === "receipt") {
     return (
-      <Attachment orientation="vertical" className="relative ltr:ml-auto rtl:ml-auto overflow-hidden">
+      <Attachment orientation="vertical" className="relative overflow-hidden">
         <AttachmentMedia variant={turn.previewUrl ? "image" : "icon"}>
           {turn.previewUrl ? <img src={turn.previewUrl} alt={turn.fileName} className="ph-no-capture" /> : <FileText aria-hidden />}
         </AttachmentMedia>
@@ -120,8 +119,8 @@ function UserBubble({ turn, scanning }: { turn: UserTurn; scanning: boolean }) {
     );
   }
   return (
-    // Physical sides: the user's bubble is always on the right, in Hebrew and in English.
-    <Bubble align="end" variant="default" data-speaker="user" className="ltr:ml-auto rtl:ml-auto max-w-[85%]">
+    // The user's bubble sits on the logical start side (right in Hebrew, left in English).
+    <Bubble align="start" variant="default" data-speaker="user" className="max-w-[85%]">
       <BubbleContent dir="auto" {...PH_SENSITIVE_PROPS}>
         {turn.kind === "voice" ? <Mic className="me-1 inline size-3.5" aria-hidden /> : null}
         {turn.text}
@@ -164,9 +163,12 @@ export function AssistantThread({
   const fileRef = useRef<HTMLInputElement | null>(null);
   const hello = t(`aiIntake.greeting.${greetingKey(new Date().getHours())}`);
   const greeting = opening?.name ? t("aiIntake.greetingNamed", { greeting: hello, name: opening.name }) : hello;
-  // The opening stays the first message of the conversation, on the assistant's physical left.
+  // The opening stays the first message of the conversation, on the assistant's logical end side, with the assistant's avatar.
   const intro = (
-    <div dir="ltr" className="flex w-full shrink-0 justify-start" data-slot="assistant-intro">
+    <div className="flex w-full shrink-0 flex-row-reverse items-end gap-2" data-slot="assistant-intro">
+      <MessageAvatar className="bg-transparent">
+        <AssistantMark />
+      </MessageAvatar>
       <AssistantBubble>
         <EmptyHeader className="max-w-none items-start gap-1 text-start">
           <EmptyTitle {...(opening?.name ? PH_SENSITIVE_PROPS : {})} className={cn("text-base", opening?.name && PH_SENSITIVE_PROPS.className)}>{greeting}</EmptyTitle>
@@ -249,7 +251,7 @@ export function AssistantThread({
                   animate="animate"
                 >
                   <MessageScrollerItem messageId={turn.id} scrollAnchor>
-                    <Message align="end">
+                    <Message>
                       <MessageContent>
                         <UserBubble turn={turn.user} scanning={scanning} />
                       </MessageContent>
@@ -257,10 +259,10 @@ export function AssistantThread({
                   </MessageScrollerItem>
                   {turn.blocks.length > 0 ? (
                     <MessageScrollerItem messageId={`${turn.id}-reply`}>
-                      {/* rtl:flex-row-reverse puts the avatar on the physical left in Hebrew, next to the assistant's bubbles. */}
-                      <Message className="rtl:flex-row-reverse">
-                        {/* No avatar column on narrow phones: the cards get the width. Hidden under 400px to maximize card space. */}
-                        <MessageAvatar className="bg-transparent max-[399px]:hidden">
+                      {/* flex-row-reverse puts the avatar on the logical end side, next to the assistant's bubbles, in both languages. */}
+                      <Message className="flex-row-reverse">
+                        {/* The avatar shows at every width, phones included. */}
+                        <MessageAvatar className="bg-transparent">
                           <AssistantMark />
                         </MessageAvatar>
                         <MessageContent>
