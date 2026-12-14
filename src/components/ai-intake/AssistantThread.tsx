@@ -57,7 +57,8 @@ function rendersInHistory(block: ReplyBlock, interactive: boolean): boolean {
 /** An assistant text reply, on the start side, in the outline bubble so it differs from the user's filled one. */
 function AssistantBubble({ children }: { children: ReactNode }) {
   return (
-    <Bubble align="start" variant="outline" data-speaker="assistant" className="max-w-[85%]">
+    // Physical sides, as in WhatsApp: the assistant is always on the left, in Hebrew and in English.
+    <Bubble align="start" variant="outline" data-speaker="assistant" className="ltr:mr-auto rtl:mr-auto max-w-[85%]">
       <BubbleContent dir="auto" className="text-start">{children}</BubbleContent>
     </Bubble>
   );
@@ -105,7 +106,7 @@ function savedCardFooter(blocks: ReplyBlock[], interactive: boolean, handlers: R
 function UserBubble({ turn, scanning }: { turn: UserTurn; scanning: boolean }) {
   if (turn.kind === "receipt") {
     return (
-      <Attachment orientation="vertical" className="relative overflow-hidden">
+      <Attachment orientation="vertical" className="relative ltr:ml-auto rtl:ml-auto overflow-hidden">
         <AttachmentMedia variant={turn.previewUrl ? "image" : "icon"}>
           {turn.previewUrl ? <img src={turn.previewUrl} alt={turn.fileName} className="ph-no-capture" /> : <FileText aria-hidden />}
         </AttachmentMedia>
@@ -119,7 +120,8 @@ function UserBubble({ turn, scanning }: { turn: UserTurn; scanning: boolean }) {
     );
   }
   return (
-    <Bubble align="end" variant="default" data-speaker="user" className="max-w-[85%]">
+    // Physical sides: the user's bubble is always on the right, in Hebrew and in English.
+    <Bubble align="end" variant="default" data-speaker="user" className="ltr:ml-auto rtl:ml-auto max-w-[85%]">
       <BubbleContent dir="auto" {...PH_SENSITIVE_PROPS}>
         {turn.kind === "voice" ? <Mic className="me-1 inline size-3.5" aria-hidden /> : null}
         {turn.text}
@@ -167,15 +169,6 @@ export function AssistantThread({
       // Scrolls; auto margins center it but keep the top reachable when the screen is short or the keyboard is open.
       <Empty className="h-full min-h-0 justify-start gap-4 overflow-y-auto border-0 p-4 md:p-6">
         {/* No mark here: the panel's header already shows it. */}
-        {/* The opening reads as the assistant's first chat message: a bubble on the start side. */}
-        <div className="mt-auto flex w-full shrink-0 justify-start">
-          <AssistantBubble>
-            <EmptyHeader className="max-w-none items-start gap-1 text-start">
-              <EmptyTitle {...(opening?.name ? PH_SENSITIVE_PROPS : {})} className={cn("text-base", opening?.name && PH_SENSITIVE_PROPS.className)}>{greeting}</EmptyTitle>
-              <EmptyDescription {...(opening?.line ? PH_SENSITIVE_PROPS : {})} className={cn("text-foreground", opening?.line && PH_SENSITIVE_PROPS.className)}>{opening?.line ?? t("aiIntake.emptyDescription")}</EmptyDescription>
-            </EmptyHeader>
-          </AssistantBubble>
-        </div>
         <input
           ref={fileRef}
           type="file"
@@ -189,7 +182,7 @@ export function AssistantThread({
             event.target.value = "";
           }}
         />
-        <div className="mb-auto shrink-0 flex flex-wrap justify-center gap-2">
+        <div className="mt-auto mb-0 shrink-0 flex flex-wrap justify-center gap-2">
           {SUGGESTIONS.filter(({ key }) => key !== "receipt" || onReceipt).map(({ key, icon: Icon, tint }, index) => (
             <motion.div
               key={key}
@@ -215,6 +208,15 @@ export function AssistantThread({
               </button>
             </motion.div>
           ))}
+        </div>
+        {/* The opening reads as the assistant's first chat message: below the chips, on the physical left. */}
+        <div dir="ltr" className="flex w-full shrink-0 justify-start" data-slot="assistant-intro">
+          <AssistantBubble>
+            <EmptyHeader className="max-w-none items-start gap-1 text-start">
+              <EmptyTitle {...(opening?.name ? PH_SENSITIVE_PROPS : {})} className={cn("text-base", opening?.name && PH_SENSITIVE_PROPS.className)}>{greeting}</EmptyTitle>
+              <EmptyDescription {...(opening?.line ? PH_SENSITIVE_PROPS : {})} className={cn("text-foreground", opening?.line && PH_SENSITIVE_PROPS.className)}>{opening?.line ?? t("aiIntake.emptyDescription")}</EmptyDescription>
+            </EmptyHeader>
+          </AssistantBubble>
         </div>
       </Empty>
     );

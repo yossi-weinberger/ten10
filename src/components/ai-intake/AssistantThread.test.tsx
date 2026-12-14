@@ -314,5 +314,40 @@ describe("AssistantThread", () => {
       );
       expect(bubbleOf(container.querySelector('[role="status"]'))).toBeNull();
     });
+    it.each(["rtl", "ltr"] as const)("pins the user bubble to the physical right and assistant bubbles to the physical left (%s)", (dir) => {
+      document.documentElement.dir = dir;
+      try {
+        const { container } = render(
+          <AssistantThread
+            {...base}
+            active={{ kind: "text", text: "שילמתי ₪1,250" }}
+            activeBlocks={[{ kind: "status", status: "saved" }]}
+            interactiveActive={false}
+          />
+        );
+        const user = container.querySelector('[data-speaker="user"]');
+        const reply = container.querySelector('[data-speaker="assistant"]');
+        expect(user).toHaveClass("ltr:ml-auto");
+        expect(user).not.toHaveClass("ltr:mr-auto");
+        expect(reply).toHaveClass("ltr:mr-auto");
+        expect(reply).not.toHaveClass("ltr:ml-auto");
+      } finally {
+        document.documentElement.dir = "";
+      }
+    });
+
+    it("places the opening intro after the suggestion chips, on the physical left", () => {
+      const { container } = render(<AssistantThread {...base} opening={{ name: null, line: "aiIntake.openingBalance" }} />);
+      const intro = container.querySelector('[data-slot="assistant-intro"]');
+      const chips = screen.getByText("הוצאה חדשה").closest("button")?.parentElement?.parentElement;
+      expect(intro).not.toBeNull();
+      expect(chips).not.toBeNull();
+      // chips precede the intro in document order
+      expect(chips!.compareDocumentPosition(intro!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(intro).toHaveAttribute("dir", "ltr");
+      expect(bubbleOf(screen.getByText("aiIntake.openingBalance"))).toHaveClass("ltr:mr-auto");
+      // the chips block is pushed to the bottom together with the intro
+      expect(chips).toHaveClass("mt-auto");
+    });
   });
 });
