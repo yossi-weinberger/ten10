@@ -162,9 +162,20 @@ export function AssistantThread({
   const { t } = useTranslation("navigation");
   const reduce = useReducedMotion();
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const hello = t(`aiIntake.greeting.${greetingKey(new Date().getHours())}`);
+  const greeting = opening?.name ? t("aiIntake.greetingNamed", { greeting: hello, name: opening.name }) : hello;
+  // The opening stays the first message of the conversation, on the assistant's physical left.
+  const intro = (
+    <div dir="ltr" className="flex w-full shrink-0 justify-start" data-slot="assistant-intro">
+      <AssistantBubble>
+        <EmptyHeader className="max-w-none items-start gap-1 text-start">
+          <EmptyTitle {...(opening?.name ? PH_SENSITIVE_PROPS : {})} className={cn("text-base", opening?.name && PH_SENSITIVE_PROPS.className)}>{greeting}</EmptyTitle>
+          <EmptyDescription {...(opening?.line ? PH_SENSITIVE_PROPS : {})} className={cn("text-foreground", opening?.line && PH_SENSITIVE_PROPS.className)}>{opening?.line ?? t("aiIntake.emptyDescription")}</EmptyDescription>
+        </EmptyHeader>
+      </AssistantBubble>
+    </div>
+  );
   if (history.length === 0 && !active) {
-    const hello = t(`aiIntake.greeting.${greetingKey(new Date().getHours())}`);
-    const greeting = opening?.name ? t("aiIntake.greetingNamed", { greeting: hello, name: opening.name }) : hello;
     return (
       // Scrolls; auto margins center it but keep the top reachable when the screen is short or the keyboard is open.
       <Empty className="h-full min-h-0 justify-start gap-4 overflow-y-auto border-0 p-4 md:p-6">
@@ -210,14 +221,7 @@ export function AssistantThread({
           ))}
         </div>
         {/* The opening reads as the assistant's first chat message: below the chips, on the physical left. */}
-        <div dir="ltr" className="flex w-full shrink-0 justify-start" data-slot="assistant-intro">
-          <AssistantBubble>
-            <EmptyHeader className="max-w-none items-start gap-1 text-start">
-              <EmptyTitle {...(opening?.name ? PH_SENSITIVE_PROPS : {})} className={cn("text-base", opening?.name && PH_SENSITIVE_PROPS.className)}>{greeting}</EmptyTitle>
-              <EmptyDescription {...(opening?.line ? PH_SENSITIVE_PROPS : {})} className={cn("text-foreground", opening?.line && PH_SENSITIVE_PROPS.className)}>{opening?.line ?? t("aiIntake.emptyDescription")}</EmptyDescription>
-            </EmptyHeader>
-          </AssistantBubble>
-        </div>
+        {intro}
       </Empty>
     );
   }
@@ -232,6 +236,7 @@ export function AssistantThread({
       <MessageScroller>
         <MessageScrollerViewport>
           <MessageScrollerContent className="gap-6 px-4 py-4" role="log" aria-live="polite">
+            {intro}
             {turns.map((turn) => {
               const scanning = turn.fresh && turn.blocks.some((block) => block.kind === "thinking" && block.phase === "receipt");
               const saved = savedCardFooter(turn.blocks, turn.interactive, handlers);
@@ -252,7 +257,8 @@ export function AssistantThread({
                   </MessageScrollerItem>
                   {turn.blocks.length > 0 ? (
                     <MessageScrollerItem messageId={`${turn.id}-reply`}>
-                      <Message>
+                      {/* rtl:flex-row-reverse puts the avatar on the physical left in Hebrew, next to the assistant's bubbles. */}
+                      <Message className="rtl:flex-row-reverse">
                         {/* No avatar column on narrow phones: the cards get the width. Hidden under 400px to maximize card space. */}
                         <MessageAvatar className="bg-transparent max-[399px]:hidden">
                           <AssistantMark />

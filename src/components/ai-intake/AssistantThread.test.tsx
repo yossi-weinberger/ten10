@@ -103,7 +103,8 @@ describe("AssistantThread", () => {
       />
     );
 
-    const turns = container.querySelectorAll('[role="log"] > div');
+    // The first child of the log is the opening intro, which stays as the first message.
+    const turns = container.querySelectorAll('[role="log"] > div:not([data-slot="assistant-intro"])');
     expect(turns.length).toBeGreaterThanOrEqual(2);
 
     const oldTurnMessages = Array.from(turns[0]?.querySelectorAll('[data-slot="message"]') ?? []);
@@ -264,7 +265,8 @@ describe("AssistantThread", () => {
           activeBlocks={[{ kind: "askAmount" }]}
         />
       );
-      const bubbles = [...container.querySelectorAll('[data-speaker="assistant"]')];
+      // The opening intro is an assistant bubble too; only the replies are counted here.
+      const bubbles = [...container.querySelectorAll('[data-speaker="assistant"]')].filter((b) => !b.closest('[data-slot="assistant-intro"]'));
       expect(bubbles).toHaveLength(1);
       expect(bubbles[0]?.textContent).toContain("aiIntake.askAmount");
       expect(bubbles.every((b) => (b.textContent ?? "").trim().length > 0)).toBe(true);
@@ -301,7 +303,8 @@ describe("AssistantThread", () => {
       expect(card).not.toBeNull();
       expect(bubbleOf(card)).toBeNull();
       // Only the user's own message is a bubble in this turn.
-      expect(container.querySelectorAll('[data-speaker="assistant"]')).toHaveLength(0);
+      // The opening intro is an assistant bubble too; the card reply itself adds none.
+      expect([...container.querySelectorAll('[data-speaker="assistant"]')].filter((b) => !b.closest('[data-slot="assistant-intro"]'))).toHaveLength(0);
     });
 
     it("leaves the thinking indicator unwrapped", () => {
@@ -348,6 +351,48 @@ describe("AssistantThread", () => {
       expect(bubbleOf(screen.getByText("aiIntake.openingBalance"))).toHaveClass("ltr:mr-auto");
       // the chips block is pushed to the bottom together with the intro
       expect(chips).toHaveClass("mt-auto");
+    });
+
+    it.each(["rtl", "ltr"] as const)("keeps the assistant avatar on the physical left, beside the assistant bubbles (%s)", (dir) => {
+      document.documentElement.dir = dir;
+      try {
+        const { container } = render(
+          <AssistantThread
+            {...base}
+            active={{ kind: "text", text: "שאלה" }}
+            activeBlocks={[{ kind: "status", status: "saved" }]}
+            interactiveActive={false}
+          />
+        );
+        const avatar = container.querySelector('[data-slot="message-avatar"]');
+        expect(avatar).not.toBeNull();
+        const row = avatar!.closest('[data-slot="message"]')!;
+        // In RTL the row is reversed so the first child (the avatar) lands on the physical left; in LTR the normal order already does.
+        expect(row).toHaveClass("rtl:flex-row-reverse");
+        expect(row.firstElementChild).toBe(avatar);
+        expect(row).toHaveAttribute("data-align", "start");
+      } finally {
+        document.documentElement.dir = "";
+      }
+    });
+
+    it("keeps the opening intro as the first item of the thread after a message is sent", () => {
+      const { container } = render(
+        <AssistantThread
+          {...base}
+          opening={{ name: null, line: "aiIntake.openingBalance" }}
+          active={{ kind: "text", text: "כמה תרמתי החודש?" }}
+          activeBlocks={[{ kind: "status", status: "saved" }]}
+          interactiveActive={false}
+        />
+      );
+      const log = container.querySelector('[role="log"]')!;
+      const intro = log.querySelector('[data-slot="assistant-intro"]');
+      expect(intro).not.toBeNull();
+      expect(log.firstElementChild).toBe(intro);
+      expect(bubbleOf(screen.getByText("aiIntake.openingBalance"))).toHaveAttribute("data-speaker", "assistant");
+      const user = bubbleOf(screen.getByText("כמה תרמתי החודש?"));
+      expect(intro!.compareDocumentPosition(user!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
   });
 });
