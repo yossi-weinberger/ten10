@@ -120,6 +120,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^5.1.2",
+    "agentation": "^3.1.2",
     "autoprefixer": "^10.6.2",
     "eslint": "^10.14.0",
     "eslint-plugin-react-hooks": "^7.1.1",
@@ -137,7 +138,7 @@
   },
   "overrides": {
     "brace-expansion": "^5.0.12",
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.1",
     "lodash": "^4.17.24",
     "minimatch": "^10.2.3",
     "serialize-javascript": "^7.0.4",
