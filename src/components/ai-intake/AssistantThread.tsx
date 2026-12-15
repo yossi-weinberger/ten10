@@ -241,7 +241,7 @@ export function AssistantThread({
             </motion.div>
           ))}
         </div>
-        {/* The opening reads as the assistant's first chat message: below the chips, on the physical left. */}
+        {/* The opening reads as the assistant's first chat message: below the chips, on the assistant's logical end side. */}
         {intro}
       </Empty>
     );
@@ -314,9 +314,15 @@ export function AssistantThread({
                                   key={`${block.kind}-${index}`}
                                   variants={reduce ? undefined : fieldVariants}
                                   // A flex column, so the bubble's align="end" (align-self) applies and replies sit on the logical end side.
-                                  className={undo ? "flex flex-wrap items-center justify-between gap-2" : "flex flex-col"}
+                                  className="flex flex-col"
                                 >
-                                  {(block.kind === "askIntent" || block.kind === "askFamily") && !turn.interactive ? (
+                                  {undo ? (
+                                    // Status and its undo share one inner row, packed toward the assistant's logical end side.
+                                    <div className="flex flex-wrap items-center justify-end gap-2">
+                                      <AssistantBubble>{view}</AssistantBubble>
+                                      <ReplyBlockView block={undo} interactive={turn.interactive} handlers={handlers} limitInfo={limitInfo} />
+                                    </div>
+                                  ) : (block.kind === "askIntent" || block.kind === "askFamily") && !turn.interactive ? (
                                     <AssistantBubble>
                                       <HistoryQuestion kind={block.kind} />
                                     </AssistantBubble>
@@ -325,7 +331,6 @@ export function AssistantThread({
                                   ) : (
                                     view
                                   )}
-                                  {undo ? <ReplyBlockView block={undo} interactive={turn.interactive} handlers={handlers} limitInfo={limitInfo} /> : null}
                                 </motion.div>
                               );
                             })}

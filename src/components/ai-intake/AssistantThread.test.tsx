@@ -478,6 +478,49 @@ describe("AssistantThread", () => {
       expect(intro.firstElementChild).toBe(avatar);
     });
 
+    it.each(["rtl", "ltr"] as const)("keeps an active status bubble with its undo on the assistant's logical end side (%s)", (dir) => {
+      document.documentElement.dir = dir;
+      try {
+        render(
+          <AssistantThread
+            {...base}
+            active={{ kind: "text", text: "קניתי לחם 12" }}
+            activeBlocks={[{ kind: "status", status: "alreadySaved" }, { kind: "undo" }]}
+            interactiveActive
+          />
+        );
+        const status = bubbleOf(screen.getByText("aiIntake.alreadySaved"));
+        expect(status).toHaveAttribute("data-speaker", "assistant");
+        expect(status).toHaveAttribute("data-align", "end");
+        const wrapper = status!.parentElement!.parentElement!;
+        // The bubble's align-self only moves it sideways when its parent lays out as a column.
+        expect(wrapper).not.toBeNull();
+        expect(wrapper!.className).not.toMatch(/flex-wrap|justify-between/);
+        // Status and undo share one inner row packed toward the assistant's end side.
+        const row = status!.parentElement!;
+        expect(row).toHaveClass("flex", "flex-wrap", "justify-end");
+        expect(row.parentElement).toBe(wrapper);
+        expect(row.querySelectorAll("button")).toHaveLength(1);
+      } finally {
+        document.documentElement.dir = "";
+      }
+    });
+
+    it("renders no avatar row while a voice message is still being transcribed", () => {
+      const { container } = render(
+        <AssistantThread
+          {...base}
+          active={{ kind: "voice", text: "" }}
+          activeBlocks={[{ kind: "thinking", phase: "voice" }]}
+          interactiveActive={false}
+          transcribing
+        />
+      );
+      // Only the intro's avatar; the hidden voice skeleton adds no reply row.
+      expect(container.querySelectorAll('[role="log"] [data-slot="message-avatar"]')).toHaveLength(1);
+      expect(container.querySelector('[role="log"] [role="status"]')).toBeNull();
+    });
+
     it("keeps the opening intro as the first item of the thread after a message is sent", () => {
       const { container } = render(
         <AssistantThread
