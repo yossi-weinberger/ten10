@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { RecurringTransaction, Transaction } from "@/types/transaction";
 import type { TransactionDraftV1 } from "@/lib/intake/contracts";
 import { draftToNormalizedRow } from "@/lib/intake/draft-to-import";

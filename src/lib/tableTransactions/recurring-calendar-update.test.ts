@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { getCalendarAdapter } from "@/lib/calendar";
 import { buildRecurringUpdateRpcParams } from "./recurringTable.service";
 
