@@ -53,3 +53,27 @@ Full workflow: `llm-instructions/backend/supabase-database-migrations-workflow.m
 - Check platform using `PlatformContext` or `isPlatform` helper.
 - **Web:** Hosted on Vercel. Auth via Supabase Auth.
 - **Desktop:** Offline-first. No auth required. Updates via Tauri/GitHub Releases.
+
+## 6. Rules and What Enforces Them
+
+Mistakes agents repeated in this repo, and the check that now stops each one. Run the
+enforcer locally with the same command CI runs. When a reviewer corrects a new repeated
+mistake, fix it at the highest level that works (architecture, then types, then a
+lint/CI check, then a test) and add a row here. A rule with no enforcer is a judgment
+call; drop a row once its mistake can no longer happen.
+
+| Rule | Enforced by | Local command |
+|---|---|---|
+| Tests never reach the real Supabase client (CI has no Supabase env) | `src/test/supabase-client-guard.ts` via `setupFiles` in `vitest.config.ts`: importing is safe, using it unmocked throws and names the fix | `npm test` |
+| Tailwind direction classes are logical (`ms-`/`me-`, `ps-`/`pe-`, `start-`/`end-`, `text-start`/`text-end`, `rounded-s`/`-e`, `border-s`/`-e`), also behind `ltr:`/`rtl:` | `scripts/physical-direction-classes.test.ts` (per-file ratchet over `src`) | `npm run test:infra` |
+| Every literal `t("...")` key exists in `public/locales/he` and `/en` under the file's namespaces | `scripts/i18n-missing-keys.test.ts` (ratchet; two legacy gaps listed in the test) | `npm run test:infra` |
+| Hebrew plural families have `_two`; English has `_one`/`_other` | `scripts/hebrew-plural-forms.test.ts` | `npm run test:infra` |
+| `src/types` holds shapes only, no UI copy or `*Labels` maps | `scripts/types-no-ui-copy.test.ts` | `npm run test:infra` |
+| AI intake/admin UI and ported primitives have no physical or Tailwind 4 classes | `scripts/ai-primitives-rtl.test.ts` | `npm run test:infra` |
+| Date logic works in UTC and in Asia/Jerusalem | CI matrix `Vitest (UTC)` and `Vitest (Asia/Jerusalem)` | `TZ=UTC npm run test:app`, then `TZ=Asia/Jerusalem npm run test:app` |
+| No new TypeScript or ESLint diagnostics | `scripts/diagnostic-ratchet.mjs` | `npm run typecheck`, `npm run lint:ratchet` |
+| LTR content inside Hebrew text (emails, timers, amounts with a currency sign) gets `dir="ltr"` | Judgment; QA checks it in Hebrew (#687, #691, #718) | - |
+
+A ratchet's legacy count may only go down. Never raise one to make a change pass: use
+the logical class or add the locale key. A justified exception needs Yossi's approval,
+recorded next to the entry with the reason and an expiry date.
