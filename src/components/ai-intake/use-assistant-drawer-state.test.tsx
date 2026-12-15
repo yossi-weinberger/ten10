@@ -7,7 +7,6 @@ import { useAssistantDrawerState } from "./use-assistant-drawer-state";
 import * as aiOutcomeEvents from "@/lib/analytics/aiOutcomeEvents";
 import type { ReplyState } from "./assistant-reply-view";
 
-vi.mock("@/lib/supabaseClient", () => ({ supabase: {} }));
 
 vi.mock("@/lib/analytics/aiOutcomeEvents", () => ({
   trackAiDraftCancelled: vi.fn(),

@@ -6,7 +6,6 @@ import type { ImportPreviewRow } from "./import-session.types";
 import { parseCSVText } from "./parsers";
 import { buildPreviewRows, previewRowsFromNormalized, suggestMappings } from "./index";
 
-vi.mock("@/lib/supabaseClient", () => ({ supabase: {} }));
 
 const HEADER = "date,amount,currency,description,type,category,recipient,payment_method,is_chomesh";
 

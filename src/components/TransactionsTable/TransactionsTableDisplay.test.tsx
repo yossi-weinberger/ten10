@@ -96,9 +96,6 @@ vi.mock("@/lib/ai/flags", () => ({
   isAiIntakeEnabled: () => false,
 }));
 
-vi.mock("@/lib/supabaseClient", () => ({
-  supabase: {},
-}));
 
 vi.mock("./TransactionRow", () => ({
   TransactionRow: (props: {

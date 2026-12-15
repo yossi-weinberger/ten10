@@ -7,7 +7,6 @@ import { RecurringTransactionsFilters } from "./RecurringTransactionsFilters";
 import { useRecurringTableStore } from "@/lib/tableTransactions/recurringTable.store";
 import { MOBILE_COMPACT_QUERY } from "@/lib/responsive";
 
-vi.mock("@/lib/supabaseClient", () => ({ supabase: {} }));
 
 vi.mock("react-i18next", () => ({
   initReactI18next: { type: "3rdParty", init: () => {} },

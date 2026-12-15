@@ -25,7 +25,6 @@ import {
   MIZRAHI_HTML_XLS,
 } from "./__fixtures__/banks/build-fixtures";
 
-vi.mock("@/lib/supabaseClient", () => ({ supabase: {} }));
 
 import { buildPreviewRows } from "./index";
 

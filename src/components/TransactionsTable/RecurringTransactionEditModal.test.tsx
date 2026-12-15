@@ -37,9 +37,6 @@ function translate(namespace: string, key: string): string {
   return typeof current === "string" ? current : key;
 }
 
-vi.mock("@/lib/supabaseClient", () => ({
-  supabase: {},
-}));
 
 vi.mock("react-i18next", () => ({
   initReactI18next: { type: "3rdParty", init: () => undefined },
