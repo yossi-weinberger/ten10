@@ -194,6 +194,8 @@ export function ReplyBlockView({
         />
       );
     case "askType":
+      // A past type question keeps only its text, like a past askIntent or askFamily.
+      if (!interactive) return <p className="text-sm font-medium">{t("aiIntake.askType")}</p>;
       return (
         <TypeChoice
           receipt={block.receipt}

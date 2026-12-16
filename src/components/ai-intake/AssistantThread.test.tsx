@@ -320,6 +320,42 @@ describe("AssistantThread", () => {
       expect(bubbles[0]!.querySelectorAll("button").length).toBeGreaterThan(0);
     });
 
+    it("keeps a past askType's question text as an assistant bubble, without its chips", () => {
+      const { container } = render(
+        <AssistantThread
+          {...base}
+          history={[{ id: "old", user: { kind: "text", text: "מאפים 15" }, blocks: [{ kind: "askType", receipt: null }] }]}
+          active={{ kind: "text", text: "שאלה" }}
+          activeBlocks={[{ kind: "askAmount" }]}
+        />
+      );
+      const bubbles = [...container.querySelectorAll('[data-speaker="assistant"]')].filter((b) => !b.closest('[data-slot="assistant-intro"]'));
+      expect(bubbles).toHaveLength(2);
+      expect(bubbles[0]?.textContent).toContain("aiIntake.askType");
+      expect(bubbles[0]?.querySelectorAll("button")).toHaveLength(0);
+      expect(screen.queryByRole("button", { name: "aiIntake.types.expense" })).not.toBeInTheDocument();
+    });
+
+    it("still shows working type chips on the active askType", async () => {
+      handlers.onChooseType.mockClear();
+      const { container } = render(
+        <AssistantThread
+          {...base}
+          active={{ kind: "text", text: "מאפים 15" }}
+          activeBlocks={[{ kind: "askType", receipt: null }]}
+          interactiveActive
+        />
+      );
+      const bubbles = [...container.querySelectorAll('[data-speaker="assistant"]')].filter((b) => !b.closest('[data-slot="assistant-intro"]'));
+      expect(bubbles).toHaveLength(1);
+      expect(bubbles[0]?.textContent).toContain("aiIntake.askType");
+      for (const type of ["expense", "income", "donation"]) {
+        expect(screen.getByRole("button", { name: `aiIntake.types.${type}` })).toBeEnabled();
+      }
+      await userEvent.click(screen.getByRole("button", { name: "aiIntake.types.expense" }));
+      expect(handlers.onChooseType).toHaveBeenCalledWith("expense");
+    });
+
     it("renders no orphan avatar when a history reply has no visible content", () => {
       const { container } = render(
         <AssistantThread
