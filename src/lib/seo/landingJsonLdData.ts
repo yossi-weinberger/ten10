@@ -17,7 +17,7 @@ export const landingJsonLdHe: LandingLocale = {
     "items": [
       {
         "question": "איך הנתונים שלי מוגנים?",
-        "answer": "אבטחת המידע היא בעדיפות עליונה. בגרסת המחשב, כל הנתונים נשמרים בקובץ SQLite מקומי על המחשב האישי שלך בלבד - ללא חיבור לאינטרנט או שיתוף עם גורמים חיצוניים. בגרסת האתר, הנתונים מוצפנים ונשמרים ב-PostgreSQL מאובטח עם Row Level Security (RLS)."
+        "answer": "אבטחת המידע היא בעדיפות עליונה. בגרסת המחשב, כל הנתונים נשמרים בקובץ SQLite מקומי על המחשב האישי שלך בלבד, והקובץ לא מועלה לשרת. בגרסת האתר, הנתונים מוצפנים ונשמרים ב-PostgreSQL מאובטח עם Row Level Security (RLS)."
       },
       {
         "question": "האם האפליקציה חינמית?",
@@ -25,7 +25,7 @@ export const landingJsonLdHe: LandingLocale = {
       },
       {
         "question": "האם נדרש חיבור לאינטרנט?",
-        "answer": "זה תלוי בגרסה שתבחר. בגרסת המחשב (ווינדוס) אין צורך בחיבור לאינטרנט כלל - כל הנתונים נשמרים על המחשב שלך. גרסת האתר דורשת חיבור לאינטרנט כדי לאפשר סנכרון וגישה מכל מקום."
+        "answer": "זה תלוי בגרסה שתבחר. בגרסת המחשב (ווינדוס) אפשר לעבוד בלי אינטרנט - כל הנתונים נשמרים על המחשב שלך. החיבור משמש רק לבדיקת עדכונים ולשערי מטבע זר. גרסת האתר דורשת חיבור לאינטרנט כדי לאפשר סנכרון וגישה מכל מקום."
       },
       {
         "question": "האם ניתן לייבא נתונים קיימים?",
@@ -47,7 +47,7 @@ export const landingJsonLdEn: LandingLocale = {
     "items": [
       {
         "question": "How is my data protected?",
-        "answer": "Data security is our top priority. In the computer version, all data is saved in a local SQLite file on your personal computer only - without internet connection or sharing with external parties. In the website version, data is encrypted and saved in secure PostgreSQL with Row Level Security (RLS)."
+        "answer": "Data security is our top priority. In the computer version, all data is saved in a local SQLite file on your personal computer only, and the file is not uploaded to a server. In the website version, data is encrypted and saved in secure PostgreSQL with Row Level Security (RLS)."
       },
       {
         "question": "Is the application free?",
@@ -55,7 +55,7 @@ export const landingJsonLdEn: LandingLocale = {
       },
       {
         "question": "Is an internet connection required?",
-        "answer": "It depends on the version you choose. In the computer software (Windows) there is no need for internet connection at all - all data is saved on your computer. The website version requires internet connection to enable sync and access from anywhere."
+        "answer": "It depends on the version you choose. In the computer software (Windows) you can work without internet - all data is saved on your computer. The connection is used only to check for updates and for foreign exchange rates. The website version requires internet connection to enable sync and access from anywhere."
       },
       {
         "question": "Can I import existing data?",

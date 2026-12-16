@@ -294,7 +294,7 @@
     "items": [
       {
         "question": "How is my data protected?",
-        "answer": "Data security is our top priority. In the computer version, all data is saved in a local SQLite file on your personal computer only, and are not sent anywhere. In the website version, data is encrypted and saved in secure PostgreSQL with Row Level Security (RLS)."
+        "answer": "Data security is our top priority. In the computer version, all data is saved in a local SQLite file on your personal computer only, and the file is not uploaded to a server. In the website version, data is encrypted and saved in secure PostgreSQL with Row Level Security (RLS)."
       },
       {
         "question": "Is the application free?",

@@ -1,0 +1,298 @@
+{
+  "hub": {
+    "title": "Guides",
+    "subtitle": "How to use Ten10: from getting started to standing orders, import and privacy.",
+    "video": "Intro video to Ten10 (2 min)",
+    "read": "Read",
+    "open": "All guides",
+    "back": "Back to About"
+  },
+  "article": {
+    "back": "Back to guides",
+    "linksTitle": "Next",
+    "examples": "For example:"
+  },
+  "help": {
+    "fullExplanation": "Full explanation",
+    "labels": {
+      "types": "What's the difference?",
+      "openingBalance": "What is this?",
+      "import": "Import guide"
+    }
+  },
+  "links": {
+    "add_transaction": "Add a transaction",
+    "start_tour": "Start the guided tour",
+    "halacha": "Open the halacha page",
+    "settings": "Go to Settings",
+    "recurring_table": "Go to recurring transactions",
+    "import": "Import transactions",
+    "privacy_policy": "Privacy policy",
+    "beta_terms": "Beta terms of use"
+  },
+  "articles": {
+    "getting-started": {
+      "title": "Get started in two minutes",
+      "summary": "Opening balance, your first transaction, and where to see how much is left to give.",
+      "intro": "Three steps, and you're ready to start.",
+      "sections": {
+        "opening-balance": {
+          "title": "Opening balance (if you have one)",
+          "body": "Do you owe ma'aser from the past, or have you given more than required? Record it like this: on Home, click the **+** on the **Overall Required** card, and choose **Debt** (still to give) or **Credit** (you gave more).\n\nEach additional save is added to the previous one; it does not replace it."
+        },
+        "first-transaction": {
+          "title": "First transaction",
+          "body": "Click **Add Transaction**, choose **Income**, **Expense** or **Donation**, enter an amount and click **Save Transaction**. The other fields are optional.\n\nMade a mistake? You can edit or delete the transaction in the [Data Table](/transactions-table)."
+        },
+        "where-balance": {
+          "title": "See how much is left",
+          "body": "On Home, the **Overall Required** card shows how much ma'aser is still left to give. Each regular income adds 10% of its amount, and each donation from ma'aser subtracts its full amount. When the balance is 0, you have given everything. When it is negative, you have given more (credit).\n\nThe balance is always calculated over the whole period, even when you select a specific month at the top."
+        },
+        "next-steps": {
+          "title": "What's next",
+          "body": "• Something that repeats every month? [Standing orders](/about/guides/standing-orders)\n• Have a file from your bank or credit card? [Import from your bank or Excel](/about/guides/import)\n• Not sure which type to choose? [The 7 transaction types](/about/guides/transaction-types)\n\nAnd everything else: [all guides](/about/guides)."
+        }
+      }
+    },
+    "transaction-types": {
+      "title": "The 7 transaction types",
+      "summary": "Income, expense, donation and opening balance: what each of the 7 types does to the balance.",
+      "intro": "The form has 3 buttons: **Income**, **Expense** and **Donation**. Each button covers two types: the regular one, and another one that you choose with a toggle in the form. Together with **Opening Balance**, which is recorded from Home, there are 7 types. Choose a type, change the amount, and see what happens to the ma'aser balance.",
+      "sections": {
+        "income": {
+          "title": "Regular income",
+          "short": "Subject to ma'aser",
+          "body": "Money that comes in and is subject to ma'aser. Record a salary by its net amount, the amount that actually entered your account.",
+          "examples": "Salary, payment from a client, a cash gift, child allowance, a kollel stipend, rent you received."
+        },
+        "exempt-income": {
+          "title": "Income exempt from ma'aser",
+          "short": "Money for a specific purpose, support from a charity fund",
+          "body": "Money that comes in and is not subject to ma'aser. In the form, turn on **Exempt from Ma'aser?**. What counts as exempt: [halacha page, Income Subject to Ma'aser](/halacha?tab=income).",
+          "examples": "Money you received to buy something specific (for example an apartment) and spent on it. Support from a charity fund."
+        },
+        "expense": {
+          "title": "Regular expense",
+          "short": "Groceries, bills, clothing",
+          "body": "A personal expense. It does not change the balance, and is recorded so you can see where the money goes.",
+          "examples": "Groceries, clothing, rent for your home, electricity bill, medical care."
+        },
+        "recognized-expense": {
+          "title": "Recognized expense",
+          "short": "An expense needed in order to earn",
+          "body": "An expense you had in order to earn the income, such as travel to work or equipment for a business. It reduces the income subject to ma'aser, so the balance goes down by 10% of its amount. This way ma'aser is calculated from the profit, not from everything that came in.\n\nIn the form, turn on **Recognized Expense for Ma'aser?**. Which expenses are recognized: [halacha page, Recognized Expenses for Ma'aser](/halacha?tab=expenses).",
+          "examples": "Travel to work, special work clothing, business rent and municipal tax, advertising, equipment and software for work."
+        },
+        "donation": {
+          "title": "Donation from ma'aser",
+          "short": "Subtracted from the balance",
+          "body": "Charity from ma'aser funds. The full amount is subtracted from the balance.",
+          "examples": "Charity to a person in need, a donation to a synagogue or yeshiva, helping a bride."
+        },
+        "non-tithe-donation": {
+          "title": "Non-tithe donation",
+          "short": "From personal funds, not subtracted from the balance",
+          "body": "A donation from personal funds, not from ma'aser. It does not change the balance. In the form, turn on **Not from ma'aser**.",
+          "examples": "Matanot la'evyonim on Purim. A commitment to charity that you did not intend, at the time, to give from ma'aser. A donation beyond ma'aser."
+        },
+        "initial-balance": {
+          "title": "Opening balance",
+          "short": "What was there before Ten10: debt or credit",
+          "body": "What was there before you started using Ten10. It is not recorded in the form, but with the **+** on the **Overall Required** card on Home.",
+          "examples": "Ma'aser you have not yet given from last year (debt). You donated in advance more than required (credit)."
+        }
+      },
+      "sim": {
+        "amount": "Transaction amount",
+        "chomesh": "Chomesh (20%)",
+        "chomeshTip": "If you set aside chomesh: 20% instead of 10%.",
+        "debt": "Debt",
+        "credit": "Credit",
+        "up": "{{amount}} added to what is left to give",
+        "down": "{{amount}} subtracted from what is left to give",
+        "same": "The ma'aser balance does not change",
+        "tab": {
+          "income": "Income",
+          "expense": "Expense",
+          "donation": "Donation",
+          "opening": "Opening Balance"
+        },
+        "balanceLabel": "Change in the ma'aser balance"
+      },
+      "recap": {
+        "title": "In short: the 7 types",
+        "effect": "What happens to the balance",
+        "none": "No change",
+        "ofAmount": "of the amount"
+      }
+    },
+    "maaser-vs-chomesh": {
+      "title": "Ma'aser or chomesh",
+      "summary": "What's the difference, how to mark chomesh, and how to track it separately.",
+      "intro": "Ma'aser is 10% of income. Those who set aside chomesh give 20%: the ma'aser, plus another 10%. Change the amount and see:",
+      "sim": {
+        "amount": "Income amount",
+        "chomesh": "Chomesh (20%)",
+        "chomeshTip": "If you set aside chomesh: 20% instead of 10%.",
+        "maaser": "Ma'aser 10%",
+        "extra": "Chomesh, another 10%",
+        "up": "The ma'aser balance goes up by {{amount}}",
+        "same": "The ma'aser balance does not change"
+      },
+      "sections": {
+        "what-is-chomesh": {
+          "title": "What is chomesh",
+          "body": "Some people are meticulous and set aside chomesh, 20% of income. The difference between chomesh and ma'aser, and when chomesh funds may be used: [halacha page, Chomesh](/halacha?tab=chomesh)."
+        },
+        "income": {
+          "title": "Income with chomesh",
+          "body": "On an income, turn on **Calculate Chomesh (20%)?**, and the balance goes up by 20% of the amount instead of 10%.\n\nDo you set aside chomesh from every income? In [Settings](/settings) ← **Financial Settings**, turn on **Automatically calculate Chomesh**, and the toggle will be on by default for every new income."
+        },
+        "recognized-expense": {
+          "title": "Recognized expense for chomesh",
+          "body": "Only for those who set aside chomesh: on a recognized expense, turn on **Recognized for Chomesh?** instead of **Recognized Expense for Ma'aser?**, and the balance goes down by 20% of the amount instead of 10%."
+        },
+        "separate-tracking": {
+          "title": "Separate chomesh balance",
+          "body": "Do you give chomesh to different purposes than ma'aser? In [Settings](/settings) ← **Financial Settings**, turn on **Track Chomesh balance separately**. When there is a chomesh balance, the **Overall Required** card shows two numbers, **Ma'aser** and **Chomesh**, and the total does not change.\n\nFrom now on, on a donation from chomesh, turn on **Donation from Chomesh?**, and it is subtracted only from the chomesh balance."
+        }
+      }
+    },
+    "self-employed": {
+      "title": "Self-employed",
+      "summary": "How to record business income and expenses, and what it does to the balance.",
+      "intro": "Record income and business expenses as they happen, and Ten10 calculates the ma'aser from the profit. This way the balance is always up to date, without a big calculation at the end of the year.",
+      "sections": {
+        "record-income": {
+          "title": "Income",
+          "body": "Each payment from a client is recorded as **Income**, on the date the money was received. The balance goes up by 10% of the amount."
+        },
+        "record-expenses": {
+          "title": "Business expenses",
+          "body": "A business expense is recorded as **Expense**, with **Recognized Expense for Ma'aser?** turned on. The balance goes down by 10% of the amount, so ma'aser is calculated only from the profit.\n\nA personal expense (food, housing) is recorded as a regular expense, without the toggle, and does not change the balance.",
+          "examples": "Business equipment, travel to work, business rent and municipal tax, advertising."
+        },
+        "example": {
+          "title": "Example",
+          "body": "In a given month, ₪5,000 was received from a client, and you paid ₪1,000 for business equipment. Record two transactions:\n\n• **Income** of ₪5,000: the balance goes up by ₪500.\n• **Expense** of ₪1,000, with **Recognized Expense for Ma'aser?**: the balance goes down by ₪100.",
+          "calc": "In total the balance goes up by ₪400, which is 10% of the profit (₪4,000)."
+        }
+      }
+    },
+    "standing-orders": {
+      "title": "Standing orders",
+      "summary": "Something that repeats every month: how to set it up, when it is recorded, and how to stop it.",
+      "intro": "Set it up once, and Ten10 records the transaction every month on the day you chose.",
+      "sections": {
+        "create": {
+          "title": "Set it up",
+          "body": "In **Add Transaction**, fill in the form as usual and turn on **Recurring Transaction**. Choose the day of the month for the charge, the Gregorian or Hebrew calendar, and the number of repetitions (if left empty, it never ends). For example: ₪300 to a yeshiva on the 1st of every month.\n\n**Start date** is the day the standing order takes effect, not the charge day. For now, only monthly repetition is available."
+        },
+        "when-created-web": {
+          "title": "When transactions are recorded",
+          "body": "On the website, every night. You don't need to log in that day: the transaction is recorded on its charge date. Start date in the past? The transactions for the months that passed are recorded too, each on its own date."
+        },
+        "when-created-desktop": {
+          "title": "When transactions are recorded",
+          "body": "In the desktop app, each time it opens. Anything that should have been recorded while the app was closed is recorded the next time it opens, each transaction on its own date. The same applies to a start date in the past."
+        },
+        "manage": {
+          "title": "View and edit",
+          "body": "In [recurring transactions](/transactions-table/recurring-transactions) (**Data Table** ← **Show Recurring**):\n\n• **Edit** changes only future transactions.\n• **Delete** stops the standing order. Transactions already recorded remain."
+        },
+        "pause": {
+          "title": "Pause",
+          "body": "In **Edit**, change **Status** to **Paused**, and back to **Active**.\n\nNote: when you switch it back to **Active**, the transactions for the months in which it was paused are recorded too. Delete any you don't need in the **Data Table**."
+        }
+      }
+    },
+    "import": {
+      "title": "Import from your bank or Excel",
+      "summary": "Upload a file from your bank or credit card, review it, and only then save.",
+      "intro": "Upload a file instead of typing. Nothing is saved before you approve.",
+      "sections": {
+        "files": {
+          "title": "Upload a file",
+          "body": "Download your transaction details from your bank or credit card website as an Excel or CSV file, and upload it in [Import Transactions](/transactions-table/import) (or in **Add Transaction** ← **Import Transactions**). The file is read on your device.\n\nA .xls file exported by the bank usually works. If you see a message that the file uses an old Excel format: open it in Excel, save it as .xlsx and upload it again.",
+          "examples": "Files from Leumi, Mizrahi, Hapoalim, Discount, Max, Cal and Isracard."
+        },
+        "template": {
+          "title": "No file from the bank?",
+          "body": "In the **File** step, click **Download a blank template**, fill in the Ten10 template and upload it. In this template, the columns are matched in advance."
+        },
+        "mapping": {
+          "title": "Match columns",
+          "body": "Ten10 detects what is in each column by itself, and you just check. Required: **Date** and **Amount**, or **Debit** and **Credit** when the bank separates them.\n\nIn an **Amount** column, a plus is read as income and a minus as an expense. In **Debit** and **Credit** columns, a debit is read as an expense and a credit as income."
+        },
+        "review": {
+          "title": "Review and save",
+          "body": "Next to each row it says **Ready**, **Review** or **Invalid**. You can edit a row and change its type: a donation you paid by card comes in as an expense, and you change it to **Donation**.\n\nOnly **Ready** rows are selected in advance. A row with the **Review** status, for example a possible duplicate or a match to a standing order, is not selected, so it won't be recorded twice. If it really is new, select it. Only the rows you selected are saved, after you confirm."
+        },
+        "limits": {
+          "title": "Limits",
+          "body": "• Up to 5MB and 5,000 rows, one file at a time.\n• Rows in a foreign currency are not imported: add them in the transaction form."
+        }
+      }
+    },
+    "ai-chat": {
+      "title": "Natan, the assistant",
+      "summary": "Record a transaction with a sentence, a receipt photo or your voice, and ask about your data.",
+      "intro": "Natan is Ten10's smart assistant, in beta on the website. He prepares, and you approve.",
+      "sections": {
+        "open": {
+          "title": "Open it",
+          "body": "The floating **Ask Natan** button. The first time, you accept the beta terms. Natan is available on the website only, and the beta has a daily and a monthly quota."
+        },
+        "record": {
+          "title": "Record a transaction",
+          "body": "Type, photograph a receipt or record your voice (up to a minute). Natan prepares a card, and you can correct it before saving.",
+          "examples": "\"I received a salary of ₪9,000\", \"I donated ₪180 to a yeshiva\", a receipt photo, a PDF invoice."
+        },
+        "questions": {
+          "title": "Ask about your data",
+          "body": "The numbers are calculated from your transactions, and the balance is the same as on Home. You can also ask halacha questions: Natan shows what is written on Ten10's halacha pages, with a link to the page. For a personal question, ask a rabbi.",
+          "examples": "\"How much did I donate this year?\", \"How much ma'aser do I have left?\", \"Is child allowance subject to ma'aser?\""
+        },
+        "recurring-rules": {
+          "title": "Standing orders and rules",
+          "body": "\"A monthly donation of ₪100 every month\" creates a standing order. \"Every taxi ride to work is a recognized expense\" is saved as a rule after **Approve the rule**, and applies only to transactions recorded through Natan. You can view and turn off rules in [Settings](/settings) ← **Assistant rules**."
+        },
+        "confirm": {
+          "title": "Nothing is saved without approval",
+          "body": "Nothing is saved until you approve. Made a mistake? Right after saving: **Undo**. Up to 7 days later, and only if the transaction was not edited: in the **Data Table**, **Undo AI save**."
+        },
+        "privacy": {
+          "title": "Privacy",
+          "body": "Messages, voice recordings (for transcription) and receipts are sent to AI providers for processing. The recording itself is not saved, and receipts are deleted after 30 days."
+        }
+      }
+    },
+    "privacy": {
+      "title": "Privacy and security",
+      "summary": "Where your data is stored, who sees it, and what you can do with it.",
+      "intro": "In brief. The binding text is in the privacy policy.",
+      "sections": {
+        "web-storage": {
+          "title": "Where the data is",
+          "body": "On the website, data is stored on secure servers in the cloud, and each user sees only their own data. Admin access to the data is limited to operations, security and support, and financial data is not used for marketing."
+        },
+        "desktop-storage": {
+          "title": "Where the data is",
+          "body": "In the desktop app: in a file on your computer, which is not uploaded anywhere. The file is not encrypted."
+        },
+        "analytics": {
+          "title": "Usage statistics",
+          "body": "On the website, information about how the app is used is collected, to improve it. The desktop app has no tracking."
+        },
+        "app-lock": {
+          "title": "App lock",
+          "body": "In **Settings** ← **App Lock**, you lock the app with a password. Forgot the password? You can get in with the recovery key. If both are lost, you cannot get in, so keep them in a safe place."
+        },
+        "your-data": {
+          "title": "Your data",
+          "body": "• Export to Excel, PDF or CSV: in the **Data Table**, **Export**.\n• Full backup: [Settings](/settings) ← **Export Data**.\n• Deletion: [Settings](/settings) ← **Clear Data**. There is no way to restore it."
+        }
+      }
+    }
+  }
+}
