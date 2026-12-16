@@ -219,4 +219,52 @@ describe("decideQuestionFilter", () => {
       ).toEqual(NO_FILTER);
     });
   });
+  describe("whitespace-only names", () => {
+    it("reports a whitespace-only recipient as a missing recipient, not as no name", () => {
+      expect(
+        decideQuestionFilter(
+          { recipient: "   ", topic: null },
+          { recipients: ["Keren Or"], categories: [] },
+        ),
+      ).toEqual({ missing: "recipient", name: "   ", suggestions: [] });
+    });
+
+    it("reports a whitespace-only recipient as missing even when a topic is set", () => {
+      expect(
+        decideQuestionFilter(
+          { recipient: " ", topic: "food" },
+          { recipients: [], categories: ["food"] },
+        ),
+      ).toEqual({ missing: "recipient", name: " ", suggestions: [] });
+    });
+
+    it("uses the description fallback for a whitespace-only recipient when searchDescriptions is on", () => {
+      expect(
+        decideQuestionFilter(
+          { recipient: "   ", topic: null },
+          { recipients: ["Keren Or"], categories: [] },
+          true,
+        ),
+      ).toEqual({ category: null, description: "   ", recipient: null });
+    });
+
+    it("reports a whitespace-only topic as a missing category, not as no name", () => {
+      expect(
+        decideQuestionFilter(
+          { recipient: null, topic: "   " },
+          { recipients: [], categories: ["food"] },
+        ),
+      ).toEqual({ missing: "category", name: "   ", suggestions: [] });
+    });
+
+    it("uses the description fallback for a whitespace-only topic when searchDescriptions is on", () => {
+      expect(
+        decideQuestionFilter(
+          { recipient: null, topic: "   " },
+          { recipients: [], categories: ["food"] },
+          true,
+        ),
+      ).toEqual({ category: null, description: "   ", recipient: null });
+    });
+  });
 });
