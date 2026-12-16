@@ -36,6 +36,12 @@ export function useGuideHelp(): {
   const fallbackFocusRef = useRef<HTMLElement | null>(null);
   /** Button pressed last, for clicks that do not move focus (e.g. Safari). */
   const lastPressedRef = useRef<HTMLElement | null>(null);
+  /**
+   * "?" trigger of the tooltip pressed last, resolved on pointerdown. A touch tap on the
+   * tooltip's "full explanation" button moves focus into it, which closes the tooltip and
+   * drops the "?" trigger's aria-describedby before the click opens the guide.
+   */
+  const pressedTooltipTriggerRef = useRef<HTMLElement | null>(null);
   const [target, setTarget] = useState<GuideTarget | null>(null);
   const [open, setOpen] = useState(false);
 
@@ -46,6 +52,10 @@ export function useGuideHelp(): {
       const pressed =
         event.target instanceof Element ? event.target.closest("button") : null;
       lastPressedRef.current = pressed;
+      const tooltipTrigger = tooltipTriggerOf(pressed);
+      if (tooltipTrigger) pressedTooltipTriggerRef.current = tooltipTrigger;
+      else if (!pressed?.closest("[data-radix-popper-content-wrapper]"))
+        pressedTooltipTriggerRef.current = null;
     };
     const onKeyDown = () => {
       lastPressedRef.current = null;
@@ -76,7 +86,15 @@ export function useGuideHelp(): {
     const opener =
       active instanceof HTMLElement && active !== document.body ? active : null;
     returnFocusRef.current = opener;
-    fallbackFocusRef.current = tooltipTriggerOf(opener) ?? tooltipTriggerOf(pressed) ?? pressed;
+    const pressedTooltipTrigger = pressedTooltipTriggerRef.current;
+    pressedTooltipTriggerRef.current = null;
+    const fromTooltip =
+      pressed?.closest("[data-radix-popper-content-wrapper]") &&
+      pressedTooltipTrigger?.isConnected
+        ? pressedTooltipTrigger
+        : null;
+    fallbackFocusRef.current =
+      tooltipTriggerOf(opener) ?? tooltipTriggerOf(pressed) ?? fromTooltip ?? pressed;
     setTarget(next);
     setOpen(true);
   }, []);

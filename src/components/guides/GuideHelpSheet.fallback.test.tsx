@@ -114,6 +114,35 @@ describe("help opened from the flag tooltip's full explanation button (mobile)",
     expect(fullExplanation.isConnected).toBe(false);
     expect(document.activeElement).toBe(questionMark);
   });
+
+  it("returns focus to the flag '?' when the tap closed the tooltip before the click", async () => {
+    stubMatchMedia(true);
+    const user = userEvent.setup();
+    render(<FlagsHarness />);
+    const questionMark = await screen.findByRole("button", { name: QUESTION_MARK });
+
+    fireEvent.pointerDown(questionMark, { pointerType: "touch" });
+    fireEvent.click(questionMark);
+    const fullExplanation = await screen.findByRole("button", {
+      name: /help\.fullExplanation/,
+    });
+
+    // Real browsers: the tap moves focus into the tooltip button, which blurs the "?"
+    // trigger and closes the tooltip, so its aria-describedby is gone before the click.
+    // jsdom does not blur on this tap, so drop the link the way the browser does.
+    fireEvent.pointerDown(fullExplanation, { pointerType: "touch" });
+    fullExplanation.focus();
+    questionMark.removeAttribute("aria-describedby");
+    fireEvent.click(fullExplanation);
+    await waitFor(() =>
+      expect(document.querySelector("[data-guide-section]")).not.toBeNull(),
+    );
+    await settle();
+
+    await closeHelp(user);
+    expect(fullExplanation.isConnected).toBe(false);
+    expect(document.activeElement).toBe(questionMark);
+  });
 });
 
 describe("help opened by a click that does not focus the button (mobile)", () => {
