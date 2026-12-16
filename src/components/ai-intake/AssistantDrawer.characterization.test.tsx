@@ -125,17 +125,26 @@ function Harness() {
   );
 }
 
-async function setup() {
-  const user = userEvent.setup();
-  render(<Harness />);
-  // Wait for consent gate to resolve and drawer to be interactive. The composer is in the
-  // document while consent is still checking, but disabled, so typing then would be dropped.
+/**
+ * The composer and its voice button are in the document while the consent check runs, but
+ * disabled, so a click or typed text before the check resolves is dropped. The check runs on
+ * the first open and again after every reopen.
+ */
+async function waitForComposerReady() {
   await waitFor(
     () => {
       expect(screen.getByRole("textbox", { name: "aiIntake.placeholder" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "aiIntake.voice" })).toBeEnabled();
     },
     { timeout: 2000 }
   );
+}
+
+async function setup() {
+  const user = userEvent.setup();
+  render(<Harness />);
+  // Wait for consent gate to resolve and drawer to be interactive.
+  await waitForComposerReady();
   return user;
 }
 
@@ -1081,7 +1090,8 @@ describe("AssistantDrawer characterization", () => {
     const user = await setup();
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: "reopen" }));
-    await user.click(await screen.findByRole("button", { name: "aiIntake.voice" }));
+    await waitForComposerReady();
+    await user.click(screen.getByRole("button", { name: "aiIntake.voice" }));
     await user.click(await screen.findByRole("button", { name: "aiIntake.voiceStop" }));
     await waitFor(() => expect(ai.transcribeSpeech).toHaveBeenCalledOnce());
     vi.unstubAllGlobals();
