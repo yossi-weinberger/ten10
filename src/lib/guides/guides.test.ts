@@ -260,4 +260,12 @@ describe("hidden privacy guide", () => {
       statusCode: 301,
     });
   });
+
+  it("vercel.json also 301-redirects the trailing-slash URL", () => {
+    expect(vercel.redirects).toContainEqual({
+      source: "/about/guides/privacy/",
+      destination: "/about/guides",
+      statusCode: 301,
+    });
+  });
 });
