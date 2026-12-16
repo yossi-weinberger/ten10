@@ -8,7 +8,6 @@ import { TransactionsFilters } from "./TransactionsFilters";
 import { useTableTransactionsStore } from "@/lib/tableTransactions/tableTransactions.store";
 import { usePlatform } from "@/contexts/PlatformContext";
 
-vi.mock("@/lib/supabaseClient", () => ({ supabase: {} }));
 vi.mock("@/lib/utils/export-pdf", () => ({ exportTransactionsToPDF: vi.fn() }));
 
 vi.mock("react-i18next", () => ({

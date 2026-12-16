@@ -1,8 +1,9 @@
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { ArrowDown, BookOpen, ChartColumn, FileText, Mic, Receipt, Repeat, Scale } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { PH_SENSITIVE_PROPS } from "@/lib/analytics/posthog-masking";
+import { cn } from "@/lib/utils";
 import {
   Attachment,
   AttachmentContent,
@@ -27,6 +28,37 @@ import type { SavedFooter } from "./blocks/SavedLine";
 import { blockListVariants, fieldVariants, greetingKey, turnVariants } from "./assistant-motion";
 import type { AssistantTurn, ReplyBlock, UserTurn } from "./assistant-reply-view";
 import { ReplyBlockView, type ReplyHandlers } from "./ReplyBlockView";
+
+/**
+ * Assistant replies that are plain text or a question with chips. Everything else
+ * (draft, answer, halacha, inspiration, rule, rabbi and duplicate cards, receipts, undo) stays as it is.
+ */
+const ASSISTANT_TEXT_KINDS: ReadonlySet<ReplyBlock["kind"]> = new Set<ReplyBlock["kind"]>([
+  "intent",
+  "askIntent",
+  "askFamily",
+  "nameMissing",
+  "dataNotice",
+  "askType",
+  "askSpecial",
+  "askAmount",
+  "status",
+]);
+
+/** A past askIntent or askFamily keeps its question text as a normal assistant bubble, without the choice chips. */
+function HistoryQuestion({ kind }: { kind: "askIntent" | "askFamily" }) {
+  const { t } = useTranslation("navigation");
+  return <p className="text-sm font-medium">{t(`aiIntake.${kind}`)}</p>;
+}
+
+/** An assistant text reply, on the logical end side (left in Hebrew, right in English), in the outline bubble so it differs from the user's filled one. */
+function AssistantBubble({ children }: { children: ReactNode }) {
+  return (
+    <Bubble align="end" variant="outline" data-speaker="assistant" className="max-w-[85%]">
+      <BubbleContent dir="auto" className="text-start">{children}</BubbleContent>
+    </Bubble>
+  );
+}
 
 /** One chip per capability, its icon tinted like the cards it leads to. "receipt" opens the file picker; the others send their text. */
 const SUGGESTIONS = [
@@ -67,6 +99,28 @@ function savedCardFooter(blocks: ReplyBlock[], interactive: boolean, handlers: R
   };
 }
 
+/**
+ * Whether a reply block puts anything on screen, mirroring the skips in the block list below.
+ * A history reply with no visible block at all (for example a past reply that is only an undo) gets no row, so no orphan avatar.
+ */
+function blockVisible(
+  blocks: ReplyBlock[],
+  index: number,
+  interactive: boolean,
+  savedAt: number,
+  transcribing: boolean,
+): boolean {
+  const block = blocks[index]!;
+  if (savedAt >= 0 && (block.kind === "receipt" || (index > savedAt && (block.kind === "status" || block.kind === "undo")))) return false;
+  if (block.kind === "undo" && (blocks[index - 1]?.kind === "status" || !interactive)) return false;
+  if (block.kind === "thinking" && block.phase === "voice" && transcribing) return false;
+  return true;
+}
+
+function hasReplyContent(turn: { blocks: ReplyBlock[]; interactive: boolean }, savedAt: number, transcribing: boolean): boolean {
+  return turn.blocks.some((_, index) => blockVisible(turn.blocks, index, turn.interactive, savedAt, transcribing));
+}
+
 function UserBubble({ turn, scanning }: { turn: UserTurn; scanning: boolean }) {
   if (turn.kind === "receipt") {
     return (
@@ -84,8 +138,9 @@ function UserBubble({ turn, scanning }: { turn: UserTurn; scanning: boolean }) {
     );
   }
   return (
-    <Bubble align="end" variant="muted">
-      <BubbleContent {...PH_SENSITIVE_PROPS}>
+    // The user's bubble sits on the logical start side (right in Hebrew, left in English).
+    <Bubble align="start" variant="default" data-speaker="user" className="max-w-[85%]">
+      <BubbleContent dir="auto" {...PH_SENSITIVE_PROPS}>
         {turn.kind === "voice" ? <Mic className="me-1 inline size-3.5" aria-hidden /> : null}
         {turn.text}
       </BubbleContent>
@@ -125,17 +180,27 @@ export function AssistantThread({
   const { t } = useTranslation("navigation");
   const reduce = useReducedMotion();
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const hello = t(`aiIntake.greeting.${greetingKey(new Date().getHours())}`);
+  const greeting = opening?.name ? t("aiIntake.greetingNamed", { greeting: hello, name: opening.name }) : hello;
+  // The opening stays the first message of the conversation, on the assistant's logical end side, with the assistant's avatar.
+  const intro = (
+    <div className="flex w-full shrink-0 flex-row-reverse items-end gap-2" data-slot="assistant-intro">
+      <MessageAvatar className="bg-transparent">
+        <AssistantMark />
+      </MessageAvatar>
+      <AssistantBubble>
+        <EmptyHeader className="max-w-none items-start gap-1 text-start">
+          <EmptyTitle {...(opening?.name ? PH_SENSITIVE_PROPS : {})} className={cn("text-base", opening?.name && PH_SENSITIVE_PROPS.className)}>{greeting}</EmptyTitle>
+          <EmptyDescription {...(opening?.line ? PH_SENSITIVE_PROPS : {})} className={cn("text-foreground", opening?.line && PH_SENSITIVE_PROPS.className)}>{opening?.line ?? t("aiIntake.emptyDescription")}</EmptyDescription>
+        </EmptyHeader>
+      </AssistantBubble>
+    </div>
+  );
   if (history.length === 0 && !active) {
-    const hello = t(`aiIntake.greeting.${greetingKey(new Date().getHours())}`);
-    const greeting = opening?.name ? t("aiIntake.greetingNamed", { greeting: hello, name: opening.name }) : hello;
     return (
       // Scrolls; auto margins center it but keep the top reachable when the screen is short or the keyboard is open.
       <Empty className="h-full min-h-0 justify-start gap-4 overflow-y-auto border-0 p-4 md:p-6">
         {/* No mark here: the panel's header already shows it. */}
-        <EmptyHeader className="mt-auto shrink-0">
-          <EmptyTitle {...(opening?.name ? PH_SENSITIVE_PROPS : {})}>{greeting}</EmptyTitle>
-          <EmptyDescription {...(opening?.line ? PH_SENSITIVE_PROPS : {})}>{opening?.line ?? t("aiIntake.emptyDescription")}</EmptyDescription>
-        </EmptyHeader>
         <input
           ref={fileRef}
           type="file"
@@ -149,7 +214,7 @@ export function AssistantThread({
             event.target.value = "";
           }}
         />
-        <div className="mb-auto shrink-0 flex flex-wrap justify-center gap-2">
+        <div className="mt-auto mb-0 shrink-0 flex flex-wrap justify-center gap-2">
           {SUGGESTIONS.filter(({ key }) => key !== "receipt" || onReceipt).map(({ key, icon: Icon, tint }, index) => (
             <motion.div
               key={key}
@@ -176,6 +241,8 @@ export function AssistantThread({
             </motion.div>
           ))}
         </div>
+        {/* The opening reads as the assistant's first chat message: below the chips, on the assistant's logical end side. */}
+        {intro}
       </Empty>
     );
   }
@@ -190,6 +257,7 @@ export function AssistantThread({
       <MessageScroller>
         <MessageScrollerViewport>
           <MessageScrollerContent className="gap-6 px-4 py-4" role="log" aria-live="polite">
+            {intro}
             {turns.map((turn) => {
               const scanning = turn.fresh && turn.blocks.some((block) => block.kind === "thinking" && block.phase === "receipt");
               const saved = savedCardFooter(turn.blocks, turn.interactive, handlers);
@@ -202,17 +270,18 @@ export function AssistantThread({
                   animate="animate"
                 >
                   <MessageScrollerItem messageId={turn.id} scrollAnchor>
-                    <Message align="end">
+                    <Message>
                       <MessageContent>
                         <UserBubble turn={turn.user} scanning={scanning} />
                       </MessageContent>
                     </Message>
                   </MessageScrollerItem>
-                  {turn.blocks.length > 0 ? (
+                  {turn.blocks.length > 0 && hasReplyContent(turn, saved.at, transcribing) ? (
                     <MessageScrollerItem messageId={`${turn.id}-reply`}>
-                      <Message>
-                        {/* No avatar column on narrow phones: the cards get the width. Hidden under 400px to maximize card space. */}
-                        <MessageAvatar className="bg-transparent max-[399px]:hidden">
+                      {/* flex-row-reverse puts the avatar on the logical end side, next to the assistant's bubbles, in both languages. */}
+                      <Message className="flex-row-reverse">
+                        {/* The avatar shows at every width, phones included. */}
+                        <MessageAvatar className="bg-transparent">
                           <AssistantMark />
                         </MessageAvatar>
                         <MessageContent>
@@ -231,20 +300,37 @@ export function AssistantThread({
                               if (block.kind === "thinking" && block.phase === "voice" && transcribing) return null;
                               const next = turn.blocks[index + 1];
                               const undo = block.kind === "status" && next?.kind === "undo" && turn.interactive ? next : null;
+                              const view = (
+                                <ReplyBlockView
+                                  block={block}
+                                  interactive={turn.interactive}
+                                  handlers={handlers}
+                                  footer={index === saved.at ? saved.footer : undefined}
+                                  limitInfo={limitInfo}
+                                />
+                              );
                               return (
                                 <motion.div
                                   key={`${block.kind}-${index}`}
                                   variants={reduce ? undefined : fieldVariants}
-                                  className={undo ? "flex flex-wrap items-center justify-between gap-2" : undefined}
+                                  // A flex column, so the bubble's align="end" (align-self) applies and replies sit on the logical end side.
+                                  className="flex flex-col"
                                 >
-                                  <ReplyBlockView
-                                    block={block}
-                                    interactive={turn.interactive}
-                                    handlers={handlers}
-                                    footer={index === saved.at ? saved.footer : undefined}
-                                    limitInfo={limitInfo}
-                                  />
-                                  {undo ? <ReplyBlockView block={undo} interactive={turn.interactive} handlers={handlers} limitInfo={limitInfo} /> : null}
+                                  {undo ? (
+                                    // Status and its undo share one inner row, packed toward the assistant's logical end side.
+                                    <div className="flex flex-wrap items-center justify-end gap-2">
+                                      <AssistantBubble>{view}</AssistantBubble>
+                                      <ReplyBlockView block={undo} interactive={turn.interactive} handlers={handlers} limitInfo={limitInfo} />
+                                    </div>
+                                  ) : (block.kind === "askIntent" || block.kind === "askFamily") && !turn.interactive ? (
+                                    <AssistantBubble>
+                                      <HistoryQuestion kind={block.kind} />
+                                    </AssistantBubble>
+                                  ) : ASSISTANT_TEXT_KINDS.has(block.kind) ? (
+                                    <AssistantBubble>{view}</AssistantBubble>
+                                  ) : (
+                                    view
+                                  )}
                                 </motion.div>
                               );
                             })}

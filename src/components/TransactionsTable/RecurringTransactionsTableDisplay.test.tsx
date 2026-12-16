@@ -52,7 +52,6 @@ vi.mock("sonner", () => ({
   },
 }));
 
-vi.mock("@/lib/supabaseClient", () => ({ supabase: {} }));
 
 vi.mock("@/lib/tableTransactions/recurringTable.service", () => ({
   deleteRecurringTransaction: vi.fn().mockResolvedValue(undefined),

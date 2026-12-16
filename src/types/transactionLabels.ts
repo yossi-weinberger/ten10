@@ -1,15 +1,5 @@
 import type { TransactionType } from "./transaction";
 
-export const transactionTypeLabels: Record<TransactionType, string> = {
-  income: "הכנסה",
-  donation: "תרומה",
-  expense: "הוצאה",
-  "exempt-income": "הכנסה פטורה",
-  "recognized-expense": "הוצאה מוכרת",
-  non_tithe_donation: "תרומה שאינה ממעשר",
-  initial_balance: "יתרת פתיחה",
-};
-
 export const typeBadgeColors: Record<TransactionType, string> = {
   income: "bg-green-100 text-green-800 border-green-300",
   expense: "bg-red-100 text-red-800 border-red-300",
