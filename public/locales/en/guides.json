@@ -235,27 +235,36 @@
       }
     },
     "ai-chat": {
-      "title": "Natan, the assistant",
+      "title": "The smart assistant",
       "summary": "Record a transaction with a sentence, a receipt photo or your voice, and ask about your data.",
-      "intro": "Natan is Ten10's smart assistant, available in beta on the website. He prepares the transaction, and you approve it before it's saved.",
+      "intro": "Ten10's smart assistant is available in beta on the website. He prepares the transaction, and you approve it before it's saved.",
+      "overview": {
+        "title": "What can you do with the smart assistant?",
+        "items": {
+          "record": "Record a transaction by typing, a receipt photo or your voice",
+          "questions": "Ask about your data and about halacha",
+          "recurring": "Create a standing order",
+          "rules": "Save a rule for future transactions"
+        }
+      },
       "sections": {
         "open": {
           "title": "Open it",
-          "body": "Click the floating **Ask Natan** button. The first time, you accept the beta terms. Natan is available on the website only, and the beta has a daily and a monthly quota."
+          "body": "Click the floating **Ask Natan** button. The first time, you accept the beta terms. The smart assistant is available on the website only, and the beta has a daily and a monthly quota."
         },
         "record": {
           "title": "Record a transaction",
-          "body": "Type, photograph a receipt or record your voice (up to a minute). Natan prepares a card for the transaction, and you can correct it before saving.",
+          "body": "Type, photograph a receipt or record your voice (up to a minute). The smart assistant prepares a card for the transaction, and you can correct it before saving.",
           "examples": "\"I received a salary of ₪9,000\", \"I donated ₪180 to a yeshiva\", a receipt photo, a PDF invoice."
         },
         "questions": {
           "title": "Ask about your data",
-          "body": "The numbers are calculated from your transactions, and the balance is the same as on Home. You can also ask halacha questions: Natan shows what is written on Ten10's halacha pages, with a link to the page. For a personal question, ask a rabbi.",
+          "body": "The numbers are calculated from your transactions, and the balance is the same as on Home. You can also ask halacha questions: the smart assistant shows what is written on Ten10's halacha pages, with a link to the page. For a personal question, ask a rabbi.",
           "examples": "\"How much did I donate this year?\", \"How much ma'aser do I have left?\", \"Is child allowance subject to ma'aser?\""
         },
         "recurring-rules": {
           "title": "Standing orders and rules",
-          "body": "\"A donation of ₪100 every month\" creates a standing order. \"Every taxi ride to work is a recognized expense\" is saved as a rule after **Approve the rule**, and applies only to transactions recorded through Natan. You can view, turn off or delete the rules from the gear at the top of the assistant panel → **Rules**."
+          "body": "\"A donation of ₪100 every month\" creates a standing order. \"Every taxi ride to work is a recognized expense\" is saved as a rule after **Approve the rule**, and applies only to transactions recorded through the smart assistant. You can view, turn off or delete the rules from the gear at the top of the assistant panel → **Rules**."
         },
         "confirm": {
           "title": "Nothing is saved without approval",

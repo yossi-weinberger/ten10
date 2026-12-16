@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useReducedMotion } from "framer-motion";
 import { usePlatform } from "@/contexts/PlatformContext";
 import { FormattedText } from "@/components/halacha/FormattedText";
+import { AssistantActionsOverview } from "@/components/guides/AssistantActionsOverview";
 import { GuideRichText } from "@/components/guides/GuideRichText";
 import { MaaserChomeshGuide } from "@/components/guides/MaaserChomeshGuide";
 import { TransactionTypesGuide } from "@/components/guides/TransactionTypesGuide";
@@ -159,6 +160,8 @@ export function GuideArticle({ slug, focusSection }: GuideArticleProps) {
       >
         {t(`articles.${slug}.intro`)}
       </FormattedText>
+
+      {slug === "ai-chat" && <AssistantActionsOverview />}
 
       {slug === "transaction-types" ? (
         <TransactionTypesGuide
