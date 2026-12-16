@@ -85,6 +85,21 @@ for (const desktop of [true, false]) {
       }
     });
 
+    it("returns focus to the help trigger after closing with an overlay click", async () => {
+      const user = userEvent.setup();
+      const trigger = await openModalAndHelp(user);
+      const sheet = helpDialog()!;
+      const overlay = [...document.querySelectorAll<HTMLElement>("div.fixed.inset-0")].find(
+        (el) => el.getAttribute("data-state") === "open" && !el.contains(sheet) && el !== sheet,
+      );
+      expect(overlay, "overlay").toBeDefined();
+      await user.click(overlay!);
+      await waitFor(() => expect(helpDialog()).toBeUndefined());
+      await settle();
+      expect(openDialogs()).toHaveLength(1);
+      expect(document.activeElement).toBe(trigger);
+    });
+
     it.each(["escape", "close button"] as const)(
       "returns focus to the help trigger after closing with %s",
       async (how) => {

@@ -1,7 +1,25 @@
-import { useCallback, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { GuideHelpSheet } from "@/components/guides/GuideHelpSheet";
 import { trackProductEvent } from "@/lib/analytics/productAnalytics";
 import type { GuideTarget } from "@/lib/guides/registry";
+
+/**
+ * When `element` sits in a flag tooltip (the touch path: "?" opens the tooltip, whose
+ * "full explanation" button opens the guide), returns that flag's "?" trigger, found through
+ * the tooltip's own aria-describedby id. The tooltip button unmounts with the tooltip.
+ */
+function tooltipTriggerOf(element: Element | null): HTMLElement | null {
+  const tooltipId = element
+    ?.closest("[data-radix-popper-content-wrapper]")
+    ?.querySelector('[role="tooltip"][id]')?.id;
+  if (!tooltipId) return null;
+  const trigger = [
+    ...document.querySelectorAll<HTMLElement>("[aria-describedby]"),
+  ].find((candidate) =>
+    candidate.getAttribute("aria-describedby")?.split(/\s+/).includes(tooltipId),
+  );
+  return trigger ?? null;
+}
 
 /**
  * One help sheet per form: `openGuide(target, field)` opens it and records `form_help_clicked`.
@@ -14,8 +32,31 @@ export function useGuideHelp(): {
 } {
   /** The control that had focus when the sheet was opened; focus returns to it on close. */
   const returnFocusRef = useRef<HTMLElement | null>(null);
+  /** Stable "?" trigger to use when the opener is gone (tooltip button) or was never focused. */
+  const fallbackFocusRef = useRef<HTMLElement | null>(null);
+  /** Button pressed last, for clicks that do not move focus (e.g. Safari). */
+  const lastPressedRef = useRef<HTMLElement | null>(null);
   const [target, setTarget] = useState<GuideTarget | null>(null);
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    // Capture phase on the document: the tooltip content is portaled, and the "?" buttons
+    // live outside the sheet, so a wrapper handler would not see these presses.
+    const onPointerDown = (event: PointerEvent) => {
+      const pressed =
+        event.target instanceof Element ? event.target.closest("button") : null;
+      lastPressedRef.current = pressed;
+    };
+    const onKeyDown = () => {
+      lastPressedRef.current = null;
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("keydown", onKeyDown, true);
+    };
+  }, []);
 
   const openGuide = useCallback((next: GuideTarget, field: string) => {
     trackProductEvent("form_help_clicked", {
@@ -28,9 +69,14 @@ export function useGuideHelp(): {
       section_id: next.section ?? null,
       source: "form_help",
     });
+    // openGuide runs inside the click/key handler, so the pressed button is still mounted.
+    const pressed = lastPressedRef.current?.isConnected ? lastPressedRef.current : null;
+    lastPressedRef.current = null;
     const active = document.activeElement;
-    returnFocusRef.current =
+    const opener =
       active instanceof HTMLElement && active !== document.body ? active : null;
+    returnFocusRef.current = opener;
+    fallbackFocusRef.current = tooltipTriggerOf(opener) ?? tooltipTriggerOf(pressed) ?? pressed;
     setTarget(next);
     setOpen(true);
   }, []);
@@ -43,6 +89,7 @@ export function useGuideHelp(): {
         open={open}
         onOpenChange={setOpen}
         returnFocusRef={returnFocusRef}
+        fallbackFocusRef={fallbackFocusRef}
       />
     ),
   };

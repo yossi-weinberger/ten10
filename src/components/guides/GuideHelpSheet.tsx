@@ -25,6 +25,11 @@ interface GuideHelpSheetProps {
   onOpenChange: (open: boolean) => void;
   /** Element to refocus when the sheet closes (the control that opened it). */
   returnFocusRef?: RefObject<HTMLElement | null>;
+  /**
+   * Stable "?" trigger used when the opener unmounted (the tooltip's "full explanation"
+   * button) or was never focused (a click that left focus on <body>).
+   */
+  fallbackFocusRef?: RefObject<HTMLElement | null>;
 }
 
 /** Quote a CSS attribute selector value; CSS.escape is missing in some test DOMs. */
@@ -68,6 +73,7 @@ export function GuideHelpSheet({
   open,
   onOpenChange,
   returnFocusRef,
+  fallbackFocusRef,
 }: GuideHelpSheetProps) {
   const focusOnOpen = (event: Event) => {
     // Runs after this sheet's focus scope is active, so a parent dialog's focus trap (which
@@ -85,9 +91,16 @@ export function GuideHelpSheet({
   const restoreFocusOnClose = (event: Event) => {
     // Without a Sheet/Drawer trigger, Radix would drop focus on <body>.
     const opener = returnFocusRef?.current;
-    if (opener?.isConnected) {
+    const fallback = fallbackFocusRef?.current;
+    const restoreTo =
+      opener?.isConnected && opener !== document.body
+        ? opener
+        : fallback?.isConnected
+          ? fallback
+          : null;
+    if (restoreTo) {
       event.preventDefault();
-      opener.focus({ preventScroll: true });
+      restoreTo.focus({ preventScroll: true });
     }
   };
 
