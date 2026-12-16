@@ -1,5 +1,5 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from "react";
-import { Paperclip, SquarePen } from "lucide-react";
+import { ArrowLeft, Paperclip, Settings, SquarePen } from "lucide-react";
 import { toast } from "sonner";
 import { isAiIntakeEnabled } from "@/lib/ai/flags";
 import { loadTitheBalance } from "@/lib/ai/assistant-extras";
@@ -28,6 +28,8 @@ export const CONSENT_CHECK_TIMEOUT_MS = 9_000;
 import { AssistantComposer } from "./AssistantComposer";
 import { AssistantShell } from "./AssistantShell";
 import { AssistantThread } from "./AssistantThread";
+import { AssistantSettingsView } from "./AssistantSettingsView";
+import { trackAssistantSettingsOpened } from "@/lib/analytics/assistantSettingsEvents";
 import { BetaTermsDialog } from "./BetaTermsDialog";
 import { conversationStarted } from "./assistant-drawer-state";
 import { useAssistantDrawerState } from "./use-assistant-drawer-state";
@@ -66,6 +68,7 @@ export function AssistantDrawer({
   const [openingBalance, setOpeningBalance] = useState<number | null>(null);
   const userId = state.user?.id ?? null;
   const isCompactViewport = useMediaQuery(COMPACT_VIEWPORT_QUERY);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   // Beta consent gate - fail closed: start checking when drawer opens with a userId
   const [consentState, setConsentState] = useState<{
@@ -161,6 +164,7 @@ export function AssistantDrawer({
     else {
       composer.stopRecording();
       state.clearConversation();
+      setSettingsOpen(false);
     }
     onOpenChange(next);
   }
@@ -262,10 +266,39 @@ export function AssistantDrawer({
       <AssistantShell
       open={assistantOpen}
       onOpenChange={handleOpenChange}
-      title={state.t("aiIntake.title")}
+      title={settingsOpen ? state.t("aiIntake.assistantSettings.settingsTitle") : state.t("aiIntake.title")}
       description={state.t("aiIntake.emptyDescription")}
       initialFocusRef={state.textareaRef}
-      headerActions={(
+      headerActions={settingsOpen ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="min-h-11 min-w-11 sm:min-h-0 sm:min-w-0"
+          onClick={() => setSettingsOpen(false)}
+          title={state.t("aiIntake.assistantSettings.backToChat")}
+          aria-label={state.t("aiIntake.assistantSettings.backToChat")}
+        >
+          <ArrowLeft className="rtl:rotate-180" aria-hidden />
+        </Button>
+      ) : (
+        <>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="min-h-11 min-w-11 sm:min-h-0 sm:min-w-0"
+          disabled={!consentOk}
+          onClick={() => {
+            composer.stopRecording();
+            setSettingsOpen(true);
+            trackAssistantSettingsOpened();
+          }}
+          title={state.t("aiIntake.assistantSettings.openSettings")}
+          aria-label={state.t("aiIntake.assistantSettings.openSettings")}
+        >
+          <Settings aria-hidden />
+        </Button>
         <Button
           type="button"
           variant="ghost"
@@ -281,11 +314,12 @@ export function AssistantDrawer({
         >
           <SquarePen aria-hidden />
         </Button>
+        </>
       )}
       onReceipt={consentOk ? (file) => {
         void composer.handleReceipt(file);
       } : undefined}
-      footer={(
+      footer={settingsOpen ? null : (
         <>
         {sharedFile ? (
           // The file name gets the whole first row; the buttons sit under it, so a 320px phone shows both.
@@ -349,6 +383,8 @@ export function AssistantDrawer({
         </>
       )}
     >
+      {settingsOpen ? <AssistantSettingsView /> : (
+      <>
       {/* Closing here keeps the conversation; only the X or "new chat" clears it. */}
       <div
         className="contents"
@@ -380,6 +416,8 @@ export function AssistantDrawer({
           limitInfo={state.limitInfo}
         />
       </div>
+      </>
+      )}
     </AssistantShell>
       ) : null}
     </>
