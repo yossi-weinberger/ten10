@@ -3,7 +3,6 @@ name: Tauri Build Check
 
 on:
   pull_request:
-    branches: [main]
     paths:
       - "src-tauri/**"
       - "package.json"
