@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import en from "../../../public/locales/en/guides.json";
 import he from "../../../public/locales/he/guides.json";
 import transactionsHe from "../../../public/locales/he/transactions.json";
 import {
@@ -181,6 +182,23 @@ describe("platform sections", () => {
         (guide) => guide.slug,
       ),
     ).toEqual(["ai-chat"]);
+  });
+});
+
+function flattenKeys(value: unknown, prefix = ""): string[] {
+  if (value === null || typeof value !== "object") return [prefix];
+  return Object.entries(value as Record<string, unknown>).flatMap(
+    ([key, child]) => flattenKeys(child, prefix ? `${prefix}.${key}` : key),
+  );
+}
+
+describe("guides.json en parity with he", () => {
+  it("en and he have the same keys", () => {
+    const heKeys = flattenKeys(he).sort();
+    const enKeys = flattenKeys(en).sort();
+    expect(enKeys.filter((key) => !heKeys.includes(key)), "only in en").toEqual([]);
+    expect(heKeys.filter((key) => !enKeys.includes(key)), "only in he").toEqual([]);
+    expect(enKeys).toEqual(heKeys);
   });
 });
 

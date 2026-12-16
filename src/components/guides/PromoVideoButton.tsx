@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PlayCircle } from "lucide-react";
 import { Button, type ButtonProps } from "@/components/ui/button";
@@ -26,11 +26,13 @@ export function PromoVideoButton({
   const { i18n } = useTranslation();
   const [open, setOpen] = useState(false);
   const [vertical, setVertical] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const name = `promo-${i18n.language?.startsWith("en") ? "en" : "he"}${vertical ? "-vertical" : ""}`;
 
   return (
     <>
       <Button
+        ref={triggerRef}
         type="button"
         variant={variant}
         size={size}
@@ -46,6 +48,12 @@ export function PromoVideoButton({
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
+          // The dialog has no DialogTrigger, so Radix would drop focus after Esc.
+          onCloseAutoFocus={(event) => {
+            if (!triggerRef.current) return;
+            event.preventDefault();
+            triggerRef.current.focus({ preventScroll: true });
+          }}
           className={cn(
             "gap-0 overflow-hidden bg-black p-0",
             // The close X sits on the (light) video: make it a dark round button.
