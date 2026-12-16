@@ -5,10 +5,8 @@ import {
   FLAG_GUIDES,
   GUIDES,
   GUIDE_SLUGS,
-  PUBLISHED_GUIDES,
   getGuide,
   isGuideSlug,
-  isPublishedGuideSlug,
   visibleSections,
 } from "./registry";
 import { validateGuideSearch, validateHalachaSearch } from "./search";
@@ -199,38 +197,5 @@ describe("search params", () => {
   it("recognises slugs", () => {
     expect(isGuideSlug("import")).toBe(true);
     expect(isGuideSlug("imports")).toBe(false);
-  });
-});
-
-describe("unpublished guides", () => {
-  const hidden = ["maaser-vs-chomesh", "self-employed"];
-
-  it("keeps the two articles awaiting halachic review out of the published list", () => {
-    expect(
-      GUIDES.filter((guide) => guide.published === false).map(
-        (guide) => guide.slug,
-      ),
-    ).toEqual(hidden);
-    const published = PUBLISHED_GUIDES.map((guide) => guide.slug);
-    for (const slug of hidden) expect(published).not.toContain(slug);
-    expect(published).toEqual(
-      GUIDE_SLUGS.filter((slug) => !hidden.includes(slug)),
-    );
-  });
-
-  it("keeps their content in the registry and in guides.json", () => {
-    for (const slug of hidden) {
-      expect(isGuideSlug(slug)).toBe(true);
-      expect(
-        GUIDES.find((guide) => guide.slug === slug)?.sections.length,
-      ).toBeGreaterThan(0);
-      expect(articles[slug]?.title).toMatch(/\S/);
-    }
-  });
-
-  it("treats their slugs like unknown slugs on the article route", () => {
-    for (const slug of hidden) expect(isPublishedGuideSlug(slug)).toBe(false);
-    expect(isPublishedGuideSlug("imports")).toBe(false);
-    expect(isPublishedGuideSlug("import")).toBe(true);
   });
 });

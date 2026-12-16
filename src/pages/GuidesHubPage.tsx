@@ -8,7 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useAiIntakeUi } from "@/lib/ai/flags";
 import { trackProductEvent } from "@/lib/analytics/productAnalytics";
 import { PromoVideoButton } from "@/components/guides/PromoVideoButton";
-import { PUBLISHED_GUIDES } from "@/lib/guides/registry";
+import { GUIDES } from "@/lib/guides/registry";
 import { scrollToPageTop } from "@/lib/utils/scroll";
 import { staggerContainer, staggerItem } from "@/hooks/useScrollAnimation";
 
@@ -24,7 +24,7 @@ export function GuidesHubPage() {
   const BackIcon = isRtl ? ArrowRight : ArrowLeft;
   const ReadIcon = isRtl ? ArrowLeft : ArrowRight;
 
-  const guides = PUBLISHED_GUIDES.filter(
+  const guides = GUIDES.filter(
     (guide) => !guide.requiresAiAssistant || showAssistantGuide,
   );
 

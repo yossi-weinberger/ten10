@@ -20,7 +20,7 @@ import {
   staggerContainer,
   staggerItem,
 } from "@/hooks/useScrollAnimation";
-import { PUBLISHED_GUIDES } from "@/lib/guides/registry";
+import { GUIDES } from "@/lib/guides/registry";
 
 const panelClass =
   "relative flex h-full flex-col overflow-hidden border border-emerald-900/10 bg-white/80 p-6 shadow-sm transition-shadow duration-300 hover:border-emerald-900/20 hover:shadow-xl dark:border-emerald-100/10 dark:bg-gray-900/55 dark:hover:border-emerald-100/20 md:p-7";
@@ -80,7 +80,7 @@ export function AboutPage() {
                 <ul className="grid gap-2 sm:grid-cols-2">
                   {/* 4 guides; wide screens have room beside the next panel for 6. The assistant guide
                       is gated by plan, so the tile skips it. */}
-                  {PUBLISHED_GUIDES.filter((guide) => !guide.requiresAiAssistant)
+                  {GUIDES.filter((guide) => !guide.requiresAiAssistant)
                     .slice(0, 6)
                     .map(({ slug, icon: Icon }, index) => (
                       <li
