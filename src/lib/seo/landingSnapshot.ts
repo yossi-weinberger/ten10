@@ -18,6 +18,8 @@ export const LANDING_PATH = "/landing";
 export const INSTITUTE_URL = "https://veahavta-kamocha.org/";
 const SUPPORT_EMAIL = "support@ten10-app.com";
 const LOGO_URL = `${SITE_URL}/icon-512.png`;
+/** 1200x630 share preview (public/og-image.png), used by every route and /landing. */
+export const OG_IMAGE_URL = `${SITE_URL}/og-image.png`;
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 export type LandingLocale = { [key: string]: Json };
@@ -324,7 +326,8 @@ export function renderLandingHtml(
   html = replaceOnce(
     html,
     /<meta property="og:image" content="[^"]*" \/>/,
-    metaTag("property", "og:image", LOGO_URL)
+    // The type, width and height tags follow it unchanged from index.html.
+    metaTag("property", "og:image", OG_IMAGE_URL)
   );
   html = replaceOnce(
     html,
@@ -344,7 +347,7 @@ export function renderLandingHtml(
   html = replaceOnce(
     html,
     /<meta property="twitter:image" content="[^"]*" \/>/,
-    metaTag("property", "twitter:image", LOGO_URL)
+    metaTag("property", "twitter:image", OG_IMAGE_URL)
   );
   html = replaceOnce(
     html,
