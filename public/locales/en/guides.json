@@ -255,7 +255,7 @@
         },
         "recurring-rules": {
           "title": "Standing orders and rules",
-          "body": "\"A monthly donation of ₪100 every month\" creates a standing order. \"Every taxi ride to work is a recognized expense\" is saved as a rule after **Approve the rule**, and applies only to transactions recorded through Natan. You can view and turn off rules in [Settings](/settings) ← **Assistant rules**."
+          "body": "\"A monthly donation of ₪100 every month\" creates a standing order. \"Every taxi ride to work is a recognized expense\" is saved as a rule after **Approve the rule**, and applies only to transactions recorded through Natan. See, disable or delete them from the gear at the top of the assistant panel → **Rules**."
         },
         "confirm": {
           "title": "Nothing is saved without approval",
