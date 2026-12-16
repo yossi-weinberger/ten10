@@ -30,7 +30,6 @@ vi.mock("react-i18next", () => ({
     i18n: { language: "en", dir: () => "ltr" },
   }),
 }));
-vi.mock("@/lib/supabaseClient", () => ({ supabase: {} }));
 vi.mock("@/lib/utils/export-pdf", () => ({ exportTransactionsToPDF: vi.fn() }));
 vi.mock("@/contexts/PlatformContext", () => ({
   usePlatform: () => ({ platform: "web" }),

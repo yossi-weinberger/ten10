@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/supabaseClient", () => ({ supabase: {} }));
 vi.mock("@/lib/services/exchange-rate.service", () => ({ ExchangeRateService: { fetchExchangeRate: vi.fn() } }));
 
 import { cardsToSave, splitSaveKey } from "./save-split-drafts";

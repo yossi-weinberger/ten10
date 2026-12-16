@@ -16,7 +16,6 @@ const io = vi.hoisted(() => ({
   mediaQueryMatches: false,
 }));
 
-vi.mock("@/lib/supabaseClient", () => ({ supabase: {} }));
 vi.mock("@/lib/utils/export-pdf", () => ({ exportTransactionsToPDF: vi.fn() }));
 vi.mock("react-i18next", () => ({
   initReactI18next: { type: "3rdParty", init: () => {} },

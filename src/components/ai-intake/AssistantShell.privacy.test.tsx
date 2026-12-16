@@ -5,7 +5,6 @@ import { render, cleanup } from "@testing-library/react";
 import { AssistantShell } from "./AssistantShell";
 import { AssistantThread } from "./AssistantThread";
 
-vi.mock("@/lib/supabaseClient", () => ({ supabase: {} }));
 
 // Mock react-i18next
 vi.mock("react-i18next", () => ({

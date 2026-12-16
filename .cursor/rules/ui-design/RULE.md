@@ -29,8 +29,9 @@ alwaysApply: true
   <span>{t("actions.save")}</span>;
   ```
 - **RTL Support:**
-  - Use logical properties where possible (`ms-2` instead of `ml-2`).
-  - Use `rtl:` variants for explicit direction overrides (`rtl:rotate-180`).
+  - Use logical properties (`ms-2` instead of `ml-2`, `text-start` instead of `text-left`). Enforced by `scripts/physical-direction-classes.test.ts`, which also counts physical classes behind `ltr:`/`rtl:` (`ltr:ml-2 rtl:mr-2` is a hand-written `ms-2`).
+  - Use `rtl:` variants only for overrides with no logical class (`rtl:rotate-180`, `rtl:flex-row-reverse`).
+  - Wrap LTR content inside Hebrew text (emails, timers, amounts with a currency sign) in `dir="ltr"` so the bidi algorithm does not reorder it.
   - Test layouts in both Hebrew (RTL) and English (LTR).
 
 ## 4. Floating Elements (Tooltips, Dialogs)

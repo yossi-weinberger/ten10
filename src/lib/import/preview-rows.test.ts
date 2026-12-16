@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { RecurringTransaction, Transaction } from "@/types/transaction";
 import type { TransactionDraftV1 } from "@/lib/intake/contracts";
 import { draftToNormalizedRow } from "@/lib/intake/draft-to-import";
@@ -6,7 +6,6 @@ import type { ImportPreviewRow } from "./import-session.types";
 import { parseCSVText } from "./parsers";
 import { buildPreviewRows, previewRowsFromNormalized, suggestMappings } from "./index";
 
-vi.mock("@/lib/supabaseClient", () => ({ supabase: {} }));
 
 const HEADER = "date,amount,currency,description,type,category,recipient,payment_method,is_chomesh";
 
