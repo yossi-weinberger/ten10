@@ -21,6 +21,9 @@ function tooltipTriggerOf(element: Element | null): HTMLElement | null {
   return trigger ?? null;
 }
 
+/** A pointerdown older than this is not the press that opened the guide. */
+const FRESH_PRESS_MS = 2000;
+
 /**
  * One help sheet per form: `openGuide(target, field)` opens it and records `form_help_clicked`.
  * Callers show their help buttons only once `useTranslation("guides", { useSuspense: false })`
@@ -36,6 +39,8 @@ export function useGuideHelp(): {
   const fallbackFocusRef = useRef<HTMLElement | null>(null);
   /** Button pressed last, for clicks that do not move focus (e.g. Safari). */
   const lastPressedRef = useRef<HTMLElement | null>(null);
+  /** Time of the last pointerdown, to tell a fresh press from a stale one. */
+  const lastPressedAtRef = useRef(0);
   /**
    * "?" trigger of the tooltip pressed last, resolved on pointerdown. A touch tap on the
    * tooltip's "full explanation" button moves focus into it, which closes the tooltip and
@@ -52,6 +57,7 @@ export function useGuideHelp(): {
       const pressed =
         event.target instanceof Element ? event.target.closest("button") : null;
       lastPressedRef.current = pressed;
+      lastPressedAtRef.current = performance.now();
       const tooltipTrigger = tooltipTriggerOf(pressed);
       if (tooltipTrigger) pressedTooltipTriggerRef.current = tooltipTrigger;
       else if (!pressed?.closest("[data-radix-popper-content-wrapper]"))
@@ -59,6 +65,7 @@ export function useGuideHelp(): {
     };
     const onKeyDown = () => {
       lastPressedRef.current = null;
+      lastPressedAtRef.current = 0;
     };
     document.addEventListener("pointerdown", onPointerDown, true);
     document.addEventListener("keydown", onKeyDown, true);
@@ -80,11 +87,24 @@ export function useGuideHelp(): {
       source: "form_help",
     });
     // openGuide runs inside the click/key handler, so the pressed button is still mounted.
-    const pressed = lastPressedRef.current?.isConnected ? lastPressedRef.current : null;
+    // Fresh: recorded by a pointerdown, not cleared by a key press, and recent enough that it
+    // belongs to the click that opened the guide.
+    const pressedIsFresh =
+      lastPressedAtRef.current > 0 &&
+      performance.now() - lastPressedAtRef.current < FRESH_PRESS_MS;
+    const pressed =
+      pressedIsFresh && lastPressedRef.current?.isConnected ? lastPressedRef.current : null;
     lastPressedRef.current = null;
+    lastPressedAtRef.current = 0;
     const active = document.activeElement;
-    const opener =
+    const focused =
       active instanceof HTMLElement && active !== document.body ? active : null;
+    // A mouse click does not always move focus (e.g. desktop Safari, or when the modal
+    // keeps focus on its autofocused input), so the pressed button is the real opener.
+    // The tooltip's "full explanation" button unmounts, so the tooltip path keeps its fallback.
+    const pressedTrigger =
+      pressed && !pressed.closest("[data-radix-popper-content-wrapper]") ? pressed : null;
+    const opener = pressedTrigger ?? focused;
     returnFocusRef.current = opener;
     const pressedTooltipTrigger = pressedTooltipTriggerRef.current;
     pressedTooltipTriggerRef.current = null;
