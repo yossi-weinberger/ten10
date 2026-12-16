@@ -8,7 +8,7 @@ vi.mock("@/lib/supabaseClient", () => ({
 
 vi.mock("@/lib/ai/flags", () => ({ aiCallsAllowed: () => true }));
 
-import { disableUserRule } from "./user-rules";
+import { deleteUserRule, disableUserRule, enableUserRule, listUserRules } from "./user-rules";
 
 describe("disableUserRule", () => {
   beforeEach(() => {
@@ -29,5 +29,47 @@ describe("disableUserRule", () => {
     rpc.mockResolvedValue({ data: { error: "NOT_FOUND" }, error: null });
 
     await expect(disableUserRule("acme", "exempt-income")).resolves.toBe(false);
+  });
+});
+
+describe("listUserRules, enableUserRule, deleteUserRule", () => {
+  beforeEach(() => {
+    rpc.mockReset();
+  });
+
+  it("lists active and disabled rules with their ids and drops malformed rows", async () => {
+    rpc.mockResolvedValue({
+      data: [
+        { id: "a", name: "acme", type: "recognized-expense", status: "active" },
+        { id: "b", name: "charity", type: "non_tithe_donation", status: "disabled" },
+        { id: "c", name: "draft", type: "recognized-expense", status: "draft" },
+        { name: "no-id", type: "recognized-expense", status: "active" },
+      ],
+      error: null,
+    });
+
+    await expect(listUserRules()).resolves.toEqual([
+      { id: "a", name: "acme", type: "recognized-expense", status: "active" },
+      { id: "b", name: "charity", type: "non_tithe_donation", status: "disabled" },
+    ]);
+    expect(rpc).toHaveBeenCalledWith("list_ai_user_rules_all");
+  });
+
+  it("enables a rule by id", async () => {
+    rpc.mockResolvedValue({ data: { enabled: true }, error: null });
+    await expect(enableUserRule("b")).resolves.toBe(true);
+    expect(rpc).toHaveBeenCalledWith("enable_ai_user_rule", { p_rule_id: "b" });
+
+    rpc.mockResolvedValue({ data: { error: "DUPLICATE_ACTIVE" }, error: null });
+    await expect(enableUserRule("b")).resolves.toBe(false);
+  });
+
+  it("deletes a rule by id", async () => {
+    rpc.mockResolvedValue({ data: { deleted: true }, error: null });
+    await expect(deleteUserRule("b")).resolves.toBe(true);
+    expect(rpc).toHaveBeenCalledWith("delete_ai_user_rule", { p_rule_id: "b" });
+
+    rpc.mockResolvedValue({ data: { error: "NOT_FOUND" }, error: null });
+    await expect(deleteUserRule("b")).resolves.toBe(false);
   });
 });
