@@ -15,7 +15,7 @@ import { usePlatform } from "@/contexts/PlatformContext";
 import { trackProductEvent } from "@/lib/analytics/productAnalytics";
 import {
   getGuide,
-  isGuideSlug,
+  isPublishedGuideSlug,
   visibleSections,
   type GuideLink,
   type GuideSlug,
@@ -27,7 +27,8 @@ export function GuideArticlePage() {
   const { s: section } = useSearch({ from: "/about/guides/$slug" });
   const { platform } = usePlatform();
 
-  if (!isGuideSlug(slug)) {
+  // An unpublished article behaves like an unknown slug.
+  if (!isPublishedGuideSlug(slug)) {
     return <Navigate to="/about/guides" replace />;
   }
   // The assistant has no desktop version, so neither does its guide.

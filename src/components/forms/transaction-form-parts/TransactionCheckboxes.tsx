@@ -11,7 +11,7 @@ import type { TransactionFormValues } from "@/lib/schemas";
 import { TransactionType } from "@/types/transaction";
 import { useDonationStore } from "@/lib/store";
 import { useGuideHelp } from "@/components/guides/useGuideHelp";
-import { FLAG_GUIDES } from "@/lib/guides/registry";
+import { FLAG_GUIDES, isPublishedGuideSlug } from "@/lib/guides/registry";
 
 interface TransactionCheckboxesProps {
   form: UseFormReturn<TransactionFormValues>;
@@ -69,7 +69,9 @@ export function TransactionCheckboxes({
                 label={t(labelKey)}
                 tooltip={t(tooltipKey)}
                 onHelp={
-                  guidesReady && FLAG_GUIDES[labelKey]
+                  guidesReady &&
+                  FLAG_GUIDES[labelKey] &&
+                  isPublishedGuideSlug(FLAG_GUIDES[labelKey].target.slug)
                     ? () =>
                         openGuide(
                           FLAG_GUIDES[labelKey].target,

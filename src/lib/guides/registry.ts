@@ -61,6 +61,8 @@ export interface GuideDefinition {
   kind?: "steps";
   /** Web only and only for users who can see the AI assistant. */
   requiresAiAssistant?: boolean;
+  /** false hides the article everywhere until it is approved; omitted = published. */
+  published?: boolean;
 }
 
 export const GUIDES: readonly GuideDefinition[] = [
@@ -100,6 +102,8 @@ export const GUIDES: readonly GuideDefinition[] = [
   {
     slug: "maaser-vs-chomesh",
     icon: Scale,
+    // Hidden until the outside halachic review approves it.
+    published: false,
     sections: [
       // Below the 10% / 20% calculator (MaaserChomeshGuide).
       { id: "what-is-chomesh" },
@@ -115,6 +119,8 @@ export const GUIDES: readonly GuideDefinition[] = [
   {
     slug: "self-employed",
     icon: Briefcase,
+    // Hidden until the outside halachic review approves it.
+    published: false,
     sections: [
       { id: "record-income" },
       { id: "record-expenses" },
@@ -194,6 +200,18 @@ export function isGuideSlug(value: unknown): value is GuideSlug {
 export function getGuide(slug: GuideSlug): GuideDefinition {
   // GUIDES covers every slug (guides.test.ts checks it).
   return GUIDES.find((guide) => guide.slug === slug)!;
+}
+
+/** Published guides, in registry order: the hub, the About tile and the routes use this. */
+export const PUBLISHED_GUIDES: readonly GuideDefinition[] = GUIDES.filter(
+  (guide) => guide.published !== false,
+);
+
+/** A known slug whose article is published. Unpublished slugs count as unknown. */
+export function isPublishedGuideSlug(value: unknown): value is GuideSlug {
+  return (
+    isGuideSlug(value) && PUBLISHED_GUIDES.some((guide) => guide.slug === value)
+  );
 }
 
 /** Sections the reader on `platform` should see. */
