@@ -11,16 +11,18 @@ import { EASE_OUT_QUART } from "../assistant-motion";
 
 const TYPES = ["expense", "income", "donation"] as const;
 
-/** "Which type is this?" as chips. `compact`: smaller chips without the question, inside a list row that asks it. */
+/** "Which type is this?" as chips. `compact`: smaller chips without the question, inside a list row that asks it. `hideChips`: question and receipt only, for a past type question in history. */
 export function TypeChoice({
   receipt,
   disabled,
   compact = false,
+  hideChips = false,
   onChoose,
 }: {
   receipt: ReceiptFields | null;
   disabled: boolean;
   compact?: boolean;
+  hideChips?: boolean;
   onChoose: (type: TextTransactionDraft["type"]) => void;
 }) {
   const { t, i18n } = useTranslation("navigation");
@@ -69,7 +71,7 @@ export function TypeChoice({
           </ItemContent>
         </Item>
       ) : null}
-      {chips}
+      {hideChips ? null : chips}
     </div>
   );
 }

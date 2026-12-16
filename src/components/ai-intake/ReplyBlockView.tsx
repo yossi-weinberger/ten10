@@ -194,6 +194,12 @@ export function ReplyBlockView({
         />
       );
     case "askType":
+      // A past type question keeps its text, plus the receipt summary when it has one, without the chips.
+      if (!interactive) {
+        return block.receipt
+          ? <TypeChoice receipt={block.receipt} disabled hideChips onChoose={handlers.onChooseType} />
+          : <p className="text-sm font-medium">{t("aiIntake.askType")}</p>;
+      }
       return (
         <TypeChoice
           receipt={block.receipt}
