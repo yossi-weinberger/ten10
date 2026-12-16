@@ -61,6 +61,11 @@ export interface GuideDefinition {
   kind?: "steps";
   /** Web only and only for users who can see the AI assistant. */
   requiresAiAssistant?: boolean;
+  /**
+   * Hidden from every list and not reachable by URL (the article route redirects to
+   * /about/guides). The entry and its text stay in the repo so the guide can come back.
+   */
+  hidden?: boolean;
 }
 
 export const GUIDES: readonly GuideDefinition[] = [
@@ -173,6 +178,7 @@ export const GUIDES: readonly GuideDefinition[] = [
   {
     slug: "privacy",
     icon: ShieldCheck,
+    hidden: true,
     sections: [
       { id: "web-storage", platform: "web" },
       { id: "desktop-storage", platform: "desktop" },
@@ -183,6 +189,11 @@ export const GUIDES: readonly GuideDefinition[] = [
     links: [{ id: "privacy_policy", to: "/privacy" }],
   },
 ];
+
+/** The guides shown in lists (the hub and the About tile). */
+export const LISTED_GUIDES: readonly GuideDefinition[] = GUIDES.filter(
+  (guide) => !guide.hidden,
+);
 
 export function isGuideSlug(value: unknown): value is GuideSlug {
   return (
