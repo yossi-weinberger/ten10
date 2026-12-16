@@ -1,0 +1,25 @@
+# Ten10
+
+> Ten10 is a free tithe (maaser) and personal finance management app for Jewish households. It calculates the maaser and chomesh balance automatically, tracks donations, income and expenses, and runs on the website, on a Windows computer (works offline) and as an installable web app on phones. It was developed in partnership with the Torat Ha'adam La'adam Institute, which guided the development and approved the accuracy of the halachic calculations. The interface is in Hebrew and English.
+
+## Key pages
+
+- [Ten10 landing page](https://ten10-app.com/landing): what Ten10 does, features, website and desktop versions, and frequently asked questions (Hebrew and English).
+- [Privacy Policy](https://ten10-app.com/privacy)
+- [Terms of Service](https://ten10-app.com/terms)
+- [Accessibility Statement](https://ten10-app.com/accessibility)
+
+## Facts from the landing page
+
+- Free for personal use.
+- Automatic maaser and chomesh calculation, with chomesh tracked separately from maaser.
+- Donations, income and expenses in one place, with recurring transactions, reminders, reports and charts, and export to Excel, PDF or CSV.
+- Transactions can be imported from a bank or credit card CSV or Excel file.
+- Website version: cloud sync and email reminders, can be installed as a web app (PWA). Data is stored in PostgreSQL with Row Level Security.
+- Desktop version (Windows): works without internet, and data stays in a local SQLite file on the user's computer. macOS and Linux versions are listed as coming soon.
+- Data can be moved between the website and the desktop app with a backup file.
+- Built-in halacha library for maaser topics.
+
+## Contact
+
+- support@ten10-app.com
