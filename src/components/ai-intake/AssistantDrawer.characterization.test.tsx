@@ -128,10 +128,11 @@ function Harness() {
 async function setup() {
   const user = userEvent.setup();
   render(<Harness />);
-  // Wait for consent gate to resolve and drawer to be interactive
+  // Wait for consent gate to resolve and drawer to be interactive. The composer is in the
+  // document while consent is still checking, but disabled, so typing then would be dropped.
   await waitFor(
     () => {
-      expect(screen.getByRole("textbox", { name: "aiIntake.placeholder" })).toBeInTheDocument();
+      expect(screen.getByRole("textbox", { name: "aiIntake.placeholder" })).toBeEnabled();
     },
     { timeout: 2000 }
   );
