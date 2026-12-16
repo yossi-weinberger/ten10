@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { CheckCircle2, Circle } from "lucide-react";
+import { BookOpen, CheckCircle2, Circle } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import {
@@ -54,6 +54,13 @@ export function GettingStartedCard({
             )}
           </li>
         </ul>
+        <Link
+          to="/about/guides"
+          className="inline-flex items-center gap-2 text-sm font-medium text-primary underline-offset-2 hover:underline"
+        >
+          <BookOpen className="h-4 w-4" aria-hidden="true" />
+          {t("checklist.guidesLink")}
+        </Link>
         <Button type="button" variant="ghost" size="sm" onClick={onDismiss}>
           {t("checklist.dismiss")}
         </Button>

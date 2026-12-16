@@ -1,5 +1,7 @@
+import { useSearch } from "@tanstack/react-router";
 import { HalachaPageWithVerticalTabs } from "@/components/halacha/HalachaPageWithVerticalTabs";
 
 export function HalachaPage() {
-  return <HalachaPageWithVerticalTabs />;
+  const { tab } = useSearch({ from: "/halacha" });
+  return <HalachaPageWithVerticalTabs initialTab={tab} />;
 }

@@ -41,7 +41,12 @@ interface TabInfo {
   component: React.ReactNode;
 }
 
-function HalachaPageContent() {
+interface HalachaPageProps {
+  /** Tab to open on load (`/halacha?tab=`), e.g. from a guide. */
+  initialTab?: string;
+}
+
+function HalachaPageContent({ initialTab }: HalachaPageProps) {
   const { t } = useTranslation("halacha-common");
 
   // Pre-load all namespaces to avoid loading delays
@@ -215,6 +220,16 @@ function HalachaPageContent() {
     return () => observer.disconnect();
   }, [tabs, isMobile]);
 
+  // Deep link: scroll to the requested tab once, after the sections have rendered.
+  const openedInitialTab = useRef(false);
+  useEffect(() => {
+    if (openedInitialTab.current || !initialTab) return;
+    if (!tabs.some((tab) => tab.value === initialTab)) return;
+    openedInitialTab.current = true;
+    const frame = requestAnimationFrame(() => handleTabClick(initialTab));
+    return () => cancelAnimationFrame(frame);
+  }, [initialTab, tabs, handleTabClick]);
+
   return (
     <div className="grid gap-6">
       {/* Page Header */}
@@ -320,10 +335,10 @@ function HalachaPageContent() {
   );
 }
 
-export function HalachaPageWithVerticalTabs() {
+export function HalachaPageWithVerticalTabs({ initialTab }: HalachaPageProps = {}) {
   return (
     <Suspense fallback={<LoadingFallback />}>
-      <HalachaPageContent />
+      <HalachaPageContent initialTab={initialTab} />
     </Suspense>
   );
 }

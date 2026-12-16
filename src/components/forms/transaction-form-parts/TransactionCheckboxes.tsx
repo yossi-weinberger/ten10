@@ -10,6 +10,8 @@ import { FlagToggleButton } from "@/components/forms/transaction-form-parts/Flag
 import type { TransactionFormValues } from "@/lib/schemas";
 import { TransactionType } from "@/types/transaction";
 import { useDonationStore } from "@/lib/store";
+import { useGuideHelp } from "@/components/guides/useGuideHelp";
+import { FLAG_GUIDES } from "@/lib/guides/registry";
 
 interface TransactionCheckboxesProps {
   form: UseFormReturn<TransactionFormValues>;
@@ -23,6 +25,11 @@ export function TransactionCheckboxes({
   isExemptChecked,
 }: TransactionCheckboxesProps) {
   const { t } = useTranslation("transactions");
+  // `guides` is lazy: no Suspense here, the help button shows once it has loaded.
+  const { t: tGuides, ready: guidesReady } = useTranslation("guides", {
+    useSuspense: false,
+  });
+  const { openGuide, guideSheet } = useGuideHelp();
   const trackChomeshSeparately = useDonationStore(
     (state) => state.settings.trackChomeshSeparately
   );
@@ -61,6 +68,16 @@ export function TransactionCheckboxes({
                 isGolden={isGolden}
                 label={t(labelKey)}
                 tooltip={t(tooltipKey)}
+                onHelp={
+                  guidesReady && FLAG_GUIDES[labelKey]
+                    ? () =>
+                        openGuide(
+                          FLAG_GUIDES[labelKey].target,
+                          FLAG_GUIDES[labelKey].field
+                        )
+                    : undefined
+                }
+                helpLabel={guidesReady ? tGuides("help.fullExplanation") : undefined}
                 onToggle={() => {
                   if (onToggleOverride) {
                     onToggleOverride(isChecked, field.onChange);
@@ -180,6 +197,7 @@ export function TransactionCheckboxes({
         false,
         "recurring-toggle"
       )}
+      {guideSheet}
     </div>
   );
 }

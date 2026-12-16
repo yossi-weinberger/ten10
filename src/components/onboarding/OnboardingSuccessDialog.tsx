@@ -17,6 +17,7 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { Link } from "@tanstack/react-router";
 
 interface OnboardingSuccessDialogProps {
   open: boolean;
@@ -29,6 +30,13 @@ export function OnboardingSuccessDialog({
 }: OnboardingSuccessDialogProps) {
   const { t } = useTranslation("onboarding");
   const useDesktop = useMediaQuery("(min-width: 768px)");
+  const guidesButton = (
+    <Button asChild variant="outline">
+      <Link to="/about/guides" onClick={onDismiss}>
+        {t("success.guidesLink")}
+      </Link>
+    </Button>
+  );
 
   if (useDesktop) {
     return (
@@ -39,6 +47,7 @@ export function OnboardingSuccessDialog({
             <DialogDescription>{t("success.description")}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
+            {guidesButton}
             <Button type="button" onClick={onDismiss}>
               {t("success.dismiss")}
             </Button>
@@ -56,6 +65,7 @@ export function OnboardingSuccessDialog({
           <DrawerDescription>{t("success.description")}</DrawerDescription>
         </DrawerHeader>
         <DrawerFooter>
+          {guidesButton}
           <Button type="button" onClick={onDismiss}>
             {t("success.dismiss")}
           </Button>

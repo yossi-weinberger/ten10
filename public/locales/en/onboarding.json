@@ -41,7 +41,8 @@
   "success": {
     "title": "Your first transaction is saved",
     "description": "On Home, below the cards, there is a Monthly summary. Contact opens a message to a rabbi or the development team.",
-    "dismiss": "Got it"
+    "dismiss": "Got it",
+    "guidesLink": "Go to guides"
   },
   "cta": {
     "addTransaction": "Add a transaction"
@@ -51,7 +52,8 @@
     "description": "Two short steps to see Ten10 at work.",
     "firstTransaction": "Add your first transaction",
     "openAnalytics": "Open data analysis",
-    "dismiss": "Hide this list"
+    "dismiss": "Hide this list",
+    "guidesLink": "Guides: how to use Ten10"
   },
   "restart": {
     "button": "Start the explanation tour"
