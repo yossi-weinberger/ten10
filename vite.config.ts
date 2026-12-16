@@ -1,4 +1,4 @@
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { defineConfig, type Plugin } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import path from "path";
@@ -8,6 +8,11 @@ import {
   manifestForShareTarget,
   shareTargetBuildEnabled,
 } from "./src/lib/ai/share-target-manifest";
+import {
+  LANDING_PATH,
+  renderLandingHtml,
+  type LandingLocale,
+} from "./src/lib/seo/landingSnapshot";
 
 /** Rewrites the copied public manifest after the build. Static file stays without share_target. */
 function shareTargetManifestPlugin(): Plugin {
@@ -39,6 +44,30 @@ function dropVideosFromDesktopPlugin(): Plugin {
     },
     closeBundle() {
       rmSync(path.join(outDir, "videos"), { recursive: true, force: true });
+    },
+  };
+}
+
+/**
+ * Writes dist/landing/index.html: index.html plus a static, crawler-readable copy of the public
+ * landing page (see src/lib/seo/landingSnapshot.ts). Web builds only; Tauri builds are untouched.
+ */
+function landingSnapshotPlugin(): Plugin {
+  return {
+    name: "landing-static-snapshot",
+    apply: "build",
+    closeBundle() {
+      const readLocale = (lang: string) =>
+        JSON.parse(
+          readFileSync(path.resolve("public/locales", lang, "landing.json"), "utf8")
+        ) as LandingLocale;
+      const indexHtml = readFileSync(path.resolve("dist/index.html"), "utf8");
+      const outDir = path.resolve("dist", LANDING_PATH.slice(1));
+      mkdirSync(outDir, { recursive: true });
+      writeFileSync(
+        path.join(outDir, "index.html"),
+        renderLandingHtml(indexHtml, readLocale("he"), readLocale("en"))
+      );
     },
   };
 }
@@ -113,6 +142,8 @@ export default defineConfig(() => {
         },
       }),
       shareTargetManifestPlugin(),
+      // Static landing snapshot for crawlers; skipped for the desktop (Tauri) build.
+      ...(isTauriBuild ? [] : [landingSnapshotPlugin()]),
     ],
     optimizeDeps: {
       exclude: ["lucide-react"],

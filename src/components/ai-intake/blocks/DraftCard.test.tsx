@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DraftView } from "../assistant-reply-view";
 import { DraftCard } from "./DraftCard";
 
-vi.mock("@/lib/supabaseClient", () => ({ supabase: {} }));
 vi.mock("react-i18next", () => ({
   initReactI18next: { type: "3rdParty", init: () => {} },
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: "he", dir: () => "rtl" } }),

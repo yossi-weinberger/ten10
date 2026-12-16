@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   applyMappings,
   suggestMappings,
@@ -25,7 +25,6 @@ import {
   MIZRAHI_HTML_XLS,
 } from "./__fixtures__/banks/build-fixtures";
 
-vi.mock("@/lib/supabaseClient", () => ({ supabase: {} }));
 
 import { buildPreviewRows } from "./index";
 

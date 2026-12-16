@@ -17,7 +17,6 @@ const ai = vi.hoisted(() => ({
   handleSubmit: vi.fn(),
 }));
 
-vi.mock("@/lib/supabaseClient", () => ({ supabase: {} }));
 
 vi.mock("@/lib/ai/read-receipt", () => ({
   readReceiptImage: ai.readReceiptImage,

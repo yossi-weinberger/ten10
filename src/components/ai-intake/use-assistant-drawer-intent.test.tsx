@@ -12,7 +12,6 @@ const ai = vi.hoisted(() => ({
   splitItems: vi.fn(),
 }));
 
-vi.mock("@/lib/supabaseClient", () => ({ supabase: {} }));
 
 vi.mock("@/lib/ai/intent-fallback", () => ({
   classifyIntentFallback: ai.classifyIntentFallback,
