@@ -43,6 +43,8 @@ The mission baseline figure comes from the usage analysis and discovery briefs d
 | D30 | **35.3%** |
 | Old baseline under the same recompute | **245** |
 
+Note: 248/724 excludes 9 profiles flagged by an email heuristic that is not approved (owner and test-looking addresses), so it is not the final test-filtered figure.
+
 The recompute did not reproduce 249 exactly: under it, the old baseline comes out at 245. Do not compare 249/643 and 248/724 as if they came from the same query. 248/724 is a PM recompute, not a new approved baseline.
 
 ## Test accounts
