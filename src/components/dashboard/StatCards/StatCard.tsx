@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
   CardContent,
@@ -11,6 +11,7 @@ import { formatCurrency } from "@/lib/utils/currency";
 import CountUp from "react-countup";
 import { useAnimatedCounter } from "@/hooks/useAnimatedCounter";
 import { MagicStatCard } from "./MagicStatCard";
+import { useFitText } from "./useFitText";
 import { useDonationStore } from "@/lib/store";
 import { Button } from "@/components/ui/button";
 import {
@@ -120,6 +121,14 @@ export function StatCard({
   });
 
   const styles = colorStyles[colorScheme];
+  const amountContainerRef = useRef<HTMLDivElement>(null);
+  const amountRef = useRef<HTMLSpanElement>(null);
+  useFitText(
+    amountContainerRef,
+    amountRef,
+    formatCurrency(displayValue, defaultCurrency, i18n.language),
+    isReady && !error,
+  );
 
   // Special styling for the overall required card
   const specialStyles = isSpecial
@@ -176,7 +185,8 @@ export function StatCard({
           <div
             className={`text-center ${
               i18n.dir() === "rtl" ? "sm:text-right" : "sm:text-left"
-            } mt-2 sm:mt-0 max-md:mt-0 h-10 sm:h-12 max-md:h-8`}
+            } relative mt-2 sm:mt-0 max-md:mt-0 h-10 sm:h-12 max-md:h-8`}
+            ref={amountContainerRef}
           >
             {error ? (
               <p className="text-xs text-red-500" dir={i18n.dir()}>
@@ -189,6 +199,7 @@ export function StatCard({
               />
             ) : (
               <span
+                ref={amountRef}
                 className={`ph-mask inline-block text-2xl sm:text-3xl max-md:!text-[clamp(20px,6vw,26px)] mobile-landscape:!text-[clamp(16px,3.4vw,22px)] font-bold tabular-nums whitespace-nowrap ${styles.text}`}
                 data-ph-mask
               >
