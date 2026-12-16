@@ -336,6 +336,30 @@ describe("AssistantThread", () => {
       expect(screen.queryByRole("button", { name: "aiIntake.types.expense" })).not.toBeInTheDocument();
     });
 
+    it("keeps a past receipt askType's question text and receipt summary, without its chips", () => {
+      const { container } = render(
+        <AssistantThread
+          {...base}
+          history={[{
+            id: "old",
+            user: { kind: "text", text: "receipt" },
+            blocks: [{
+              kind: "askType",
+              receipt: { description: "Super Market", date: "2026-10-20", checkDate: false, amount: 42.5, currency: "ILS", ruleName: null, ruledType: null },
+            }],
+          }]}
+          active={{ kind: "text", text: "question" }}
+          activeBlocks={[{ kind: "askAmount" }]}
+        />
+      );
+      const bubbles = [...container.querySelectorAll('[data-speaker="assistant"]')].filter((b) => !b.closest('[data-slot="assistant-intro"]'));
+      expect(bubbles).toHaveLength(2);
+      expect(bubbles[0]?.textContent).toContain("aiIntake.askType");
+      expect(bubbles[0]?.textContent).toContain("Super Market");
+      expect(bubbles[0]?.textContent).toContain("42.5");
+      expect(bubbles[0]?.querySelectorAll("button")).toHaveLength(0);
+    });
+
     it("still shows working type chips on the active askType", async () => {
       handlers.onChooseType.mockClear();
       const { container } = render(
