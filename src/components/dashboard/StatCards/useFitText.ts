@@ -44,19 +44,19 @@ export function useFitText(
     const measure = () => {
       // Measure at the stylesheet size so the result does not depend on a
       // size applied earlier.
-      el.style.fontSize = "";
+      el.style.removeProperty("font-size");
       const baseFontPx = parseFloat(getComputedStyle(el).fontSize);
       const probe = el.cloneNode(false) as HTMLElement;
       probe.textContent = finalText;
       probe.setAttribute("aria-hidden", "true");
       probe.style.position = "absolute";
       probe.style.visibility = "hidden";
-      probe.style.fontSize = "";
+      probe.style.removeProperty("font-size");
       container.appendChild(probe);
       const textWidth = probe.getBoundingClientRect().width;
       container.removeChild(probe);
       const next = fitFontSize(textWidth, container.clientWidth, baseFontPx);
-      if (next < baseFontPx) el.style.fontSize = `${next}px`;
+      if (next < baseFontPx) el.style.setProperty("font-size", `${next}px`, "important");
     };
 
     measure();
