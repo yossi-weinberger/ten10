@@ -30,6 +30,10 @@ export function GuideArticlePage() {
   if (!isGuideSlug(slug)) {
     return <Navigate to="/about/guides" replace />;
   }
+  // A hidden guide is unlisted; its URL goes back to the list, like an unknown slug.
+  if (getGuide(slug).hidden) {
+    return <Navigate to="/about/guides" replace />;
+  }
   // The assistant has no desktop version, so neither does its guide.
   if (getGuide(slug).requiresAiAssistant && platform === "desktop") {
     return <Navigate to="/about/guides" replace />;

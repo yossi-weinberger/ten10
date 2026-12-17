@@ -6,11 +6,13 @@ import {
   FLAG_GUIDES,
   GUIDES,
   GUIDE_SLUGS,
+  LISTED_GUIDES,
   getGuide,
   isGuideSlug,
   visibleSections,
 } from "./registry";
 import { validateGuideSearch, validateHalachaSearch } from "./search";
+import vercel from "../../../vercel.json";
 
 type Article = {
   title: string;
@@ -215,5 +217,55 @@ describe("search params", () => {
   it("recognises slugs", () => {
     expect(isGuideSlug("import")).toBe(true);
     expect(isGuideSlug("imports")).toBe(false);
+  });
+});
+
+describe("hidden privacy guide", () => {
+  it("is not listed, but stays in the registry", () => {
+    expect(LISTED_GUIDES.map((guide) => guide.slug)).not.toContain("privacy");
+    expect(GUIDES.map((guide) => guide.slug)).toContain("privacy");
+    expect(GUIDE_SLUGS).toContain("privacy");
+    expect(getGuide("privacy").hidden).toBe(true);
+  });
+
+  it("hides only the privacy guide", () => {
+    expect(GUIDES.filter((guide) => guide.hidden).map((guide) => guide.slug)).toEqual(
+      ["privacy"],
+    );
+    expect(LISTED_GUIDES).toHaveLength(GUIDES.length - 1);
+  });
+
+  it("keeps its content in he and en so it can come back", () => {
+    for (const locale of [he, en]) {
+      const article = (locale.articles as Record<string, Article>).privacy;
+      expect(article.title).toMatch(/\S/);
+      expect(Object.keys(article.sections).sort()).toEqual(
+        getGuide("privacy")
+          .sections.map((section) => section.id)
+          .sort(),
+      );
+    }
+  });
+
+  it("no listed guide links to the hidden guide", () => {
+    for (const locale of [he, en]) {
+      expect(JSON.stringify(locale)).not.toContain("/about/guides/privacy");
+    }
+  });
+
+  it("vercel.json 301-redirects its URL to the guides list", () => {
+    expect(vercel.redirects).toContainEqual({
+      source: "/about/guides/privacy",
+      destination: "/about/guides",
+      statusCode: 301,
+    });
+  });
+
+  it("vercel.json also 301-redirects the trailing-slash URL", () => {
+    expect(vercel.redirects).toContainEqual({
+      source: "/about/guides/privacy/",
+      destination: "/about/guides",
+      statusCode: 301,
+    });
   });
 });
