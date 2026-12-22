@@ -4,6 +4,10 @@ import { describe, expect, it } from "vitest";
 import { features } from "../src/pages/landing/constants/features";
 import { faqs } from "../src/pages/landing/constants/faqs";
 import {
+  GUIDES,
+  LISTED_GUIDES,
+} from "../src/lib/guides/registry";
+import {
   buildLandingJsonLd,
   escapeHtml,
   landingFeatureKeys,
@@ -160,6 +164,25 @@ describe("static crawler files", () => {
     for (const loc of locs) {
       const route = new URL(loc).pathname;
       expect(disallowed.some((rule) => route.startsWith(rule))).toBe(false);
+    }
+  });
+
+  it("sitemap lists the guides hub and every active listed guide", () => {
+    const locs = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
+    expect(locs).toContain("https://ten10-app.com/about/guides");
+    for (const guide of LISTED_GUIDES) {
+      expect(locs).toContain(`https://ten10-app.com/about/guides/${guide.slug}`);
+    }
+  });
+
+  it("sitemap excludes every hidden guide", () => {
+    const locs = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
+    const hidden = GUIDES.filter((guide) => guide.hidden);
+    expect(hidden.map((guide) => guide.slug)).toContain("privacy");
+    for (const guide of hidden) {
+      expect(locs).not.toContain(
+        `https://ten10-app.com/about/guides/${guide.slug}`,
+      );
     }
   });
 });
