@@ -25,8 +25,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [windows-latest]
-        # Future: Add macos-latest and ubuntu-20.04 when ready
+        platform:
+          - windows-latest
+          - macos-latest
+        # Future: Add ubuntu when Linux packaging is ready
 
     runs-on: ${{ matrix.platform }}
 
@@ -92,10 +94,14 @@ jobs:
           releaseDraft: false
           prerelease: false
           # tauri-action v1 renamed includeUpdaterJson → uploadUpdaterJson
+          # Multi-OS latest.json: each matrix job contributes its platform artifacts;
+          # updaterJsonPreferNsis keeps the Windows entry on the NSIS installer.
           uploadUpdaterJson: true
           updaterJsonPreferNsis: true
 
+      # Windows-only: PowerShell + NSIS WebView2 offline installer. Must not run on macos-latest.
       - name: Build offline installer (with WebView2)
+        if: matrix.platform == 'windows-latest'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_PRIVATE_KEY }}
@@ -124,6 +130,7 @@ jobs:
           git checkout -- src-tauri/tauri.conf.json
 
       - name: Upload offline installer to release
+        if: matrix.platform == 'windows-latest'
         run: |
           $exe = Get-ChildItem -Filter "Ten10_*_x64_with_WebView2-setup.exe" | Select-Object -First 1 -ExpandProperty Name
           gh release upload "${{ env.RELEASE_TAG }}" $exe --clobber

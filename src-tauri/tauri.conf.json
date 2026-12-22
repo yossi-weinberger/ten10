@@ -10,7 +10,9 @@
     "createUpdaterArtifacts": true,
     "targets": [
       "nsis",
-      "msi"
+      "msi",
+      "app",
+      "dmg"
     ],
     "resources": [
       "../dist/**/*"
