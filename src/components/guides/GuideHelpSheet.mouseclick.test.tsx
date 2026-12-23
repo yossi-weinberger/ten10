@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OpeningBalanceModal } from "@/components/settings/OpeningBalanceModal";
 import { PlatformProvider } from "@/contexts/PlatformContext";
+import { stubMatchMedia } from "./guide-help-match-media";
 
 vi.mock("react-i18next", () => ({
   initReactI18next: { type: "3rdParty", init: () => {} },
@@ -14,23 +15,6 @@ vi.mock("react-i18next", () => ({
     i18n: { language: "he", dir: () => "rtl" },
   }),
 }));
-
-/** Desktop sheet (min-width above 767px). */
-function stubDesktop() {
-  vi.stubGlobal(
-    "matchMedia",
-    vi.fn((query: string) => ({
-      matches: !query.includes("max-width: 767px"),
-      media: query,
-      onchange: null,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    })),
-  );
-}
 
 beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn();
@@ -59,7 +43,7 @@ describe("OpeningBalanceModal help opened by a mouse click while an input keeps 
   it.each(["escape", "close button", "overlay click"] as const)(
     "returns focus to the help button after closing with %s",
     async (how) => {
-      stubDesktop();
+      stubMatchMedia({ desktop: true });
       const user = userEvent.setup();
       render(
         <PlatformProvider>

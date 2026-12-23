@@ -9,6 +9,7 @@ import { TransactionCheckboxes } from "@/components/forms/transaction-form-parts
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { PlatformProvider } from "@/contexts/PlatformContext";
 import { OpeningBalanceModal } from "@/components/settings/OpeningBalanceModal";
+import { stubMatchMedia } from "./guide-help-match-media";
 
 vi.mock("react-i18next", () => ({
   initReactI18next: { type: "3rdParty", init: () => {} },
@@ -18,25 +19,6 @@ vi.mock("react-i18next", () => ({
     i18n: { language: "he", dir: () => "rtl" },
   }),
 }));
-
-/** Mobile drawer; `touch` makes the flag "?" a touch device (tap opens the tooltip). */
-function stubMatchMedia(touch: boolean) {
-  vi.stubGlobal(
-    "matchMedia",
-    vi.fn((query: string) => ({
-      matches:
-        query.includes("max-width: 767px") ||
-        (touch && (query.includes("pointer: coarse") || query.includes("hover: none"))),
-      media: query,
-      onchange: null,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    })),
-  );
-}
 
 beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn();
@@ -90,7 +72,7 @@ async function closeHelp(user: ReturnType<typeof userEvent.setup>) {
 
 describe("help opened from the flag tooltip's full explanation button (mobile)", () => {
   it("returns focus to the flag '?' button after the tooltip button unmounts", async () => {
-    stubMatchMedia(true);
+    stubMatchMedia({ touch: true });
     const user = userEvent.setup();
     render(<FlagsHarness />);
     const questionMark = await screen.findByRole("button", { name: QUESTION_MARK });
@@ -116,7 +98,7 @@ describe("help opened from the flag tooltip's full explanation button (mobile)",
   });
 
   it("returns focus to the flag '?' when the tap closed the tooltip before the click", async () => {
-    stubMatchMedia(true);
+    stubMatchMedia({ touch: true });
     const user = userEvent.setup();
     render(<FlagsHarness />);
     const questionMark = await screen.findByRole("button", { name: QUESTION_MARK });
@@ -147,7 +129,7 @@ describe("help opened from the flag tooltip's full explanation button (mobile)",
 
 describe("help opened by a click that does not focus the button (mobile)", () => {
   it("returns focus to the flag '?' button", async () => {
-    stubMatchMedia(false);
+    stubMatchMedia({ touch: false });
     render(<FlagsHarness />);
     const questionMark = await screen.findByRole("button", { name: QUESTION_MARK });
     const user = userEvent.setup();
@@ -165,7 +147,7 @@ describe("help opened by a click that does not focus the button (mobile)", () =>
   });
 
   it("returns focus to the OpeningBalanceModal help button", async () => {
-    stubMatchMedia(false);
+    stubMatchMedia({ touch: false });
     render(
       <PlatformProvider>
         <OpeningBalanceModal isOpen onClose={() => {}} />
