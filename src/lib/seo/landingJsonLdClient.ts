@@ -1,18 +1,26 @@
 /**
- * Landing-page JSON-LD for the browser.
+ * Landing-page JSON-LD (and related head cleanup) for the browser.
  *
  * Produces the exact text of the <script type="application/ld+json"> that the build-time snapshot
  * writes into dist/landing/index.html (same builder, same escaping), and keeps exactly one such
- * script in the document while the landing page is mounted.
+ * script in the document while the landing page is mounted. Companion helpers also clear the
+ * snapshot's /landing canonical so client-side navigations away from /landing do not leave it
+ * behind for other routes.
  */
 import {
   buildLandingJsonLd,
+  LANDING_PATH,
   readLandingJsonLdSource,
   serializeJsonLd,
+  SITE_URL,
 } from "./landingSnapshot";
 import { landingJsonLdHe, landingJsonLdEn } from "./landingJsonLdData";
 
 const LD_JSON_SELECTOR = 'script[type="application/ld+json"]';
+const CANONICAL_SELECTOR = 'link[rel="canonical"]';
+
+/** Absolute canonical href written into the /landing static snapshot. */
+export const LANDING_CANONICAL_HREF = `${SITE_URL}${LANDING_PATH}`;
 
 /** Serialized landing JSON-LD, byte-identical to the snapshot's script content. */
 export function landingJsonLdText(): string {
@@ -22,6 +30,38 @@ export function landingJsonLdText(): string {
       readLandingJsonLdSource(landingJsonLdEn)
     )
   );
+}
+
+/**
+ * True when `href` is the /landing canonical (absolute snapshot URL, or a same-origin path
+ * that resolves to /landing). Unrelated absolute URLs and other paths are not matched.
+ */
+export function isLandingCanonicalHref(href: string): boolean {
+  const trimmed = href.trim();
+  if (!trimmed) return false;
+  try {
+    const url = new URL(trimmed, SITE_URL);
+    if (url.origin !== new URL(SITE_URL).origin) return false;
+    const path = url.pathname.replace(/\/+$/, "") || "/";
+    return path === LANDING_PATH;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Removes only `link[rel="canonical"]` elements that point at /landing. Leaves any other
+ * canonical (e.g. one set by another route) untouched. Safe to call when none are present.
+ */
+export function removeLandingCanonical(doc: Document): void {
+  for (const link of Array.from(
+    doc.querySelectorAll<HTMLLinkElement>(CANONICAL_SELECTOR)
+  )) {
+    const href = link.getAttribute("href");
+    if (href !== null && isLandingCanonicalHref(href)) {
+      link.remove();
+    }
+  }
 }
 
 /**

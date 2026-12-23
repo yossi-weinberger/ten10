@@ -1,5 +1,8 @@
 import { useTranslation } from "react-i18next";
-import { applyLandingJsonLd } from "@/lib/seo/landingJsonLdClient";
+import {
+  applyLandingJsonLd,
+  removeLandingCanonical,
+} from "@/lib/seo/landingJsonLdClient";
 import { useEffect, useState, useRef } from "react";
 import { useReducedMotion } from "framer-motion";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -184,7 +187,13 @@ const LandingPage: React.FC = () => {
 
     // Schema.org structured data: the same graph as the build-time snapshot
     // (src/lib/seo/landingSnapshot.ts), so JS and non-JS crawlers see identical JSON-LD.
-    return applyLandingJsonLd(document);
+    // Also drop the snapshot's /landing canonical on leave so SPA navigations do not
+    // leave https://ten10-app.com/landing behind for /login and other routes.
+    const cleanupJsonLd = applyLandingJsonLd(document);
+    return () => {
+      cleanupJsonLd();
+      removeLandingCanonical(document);
+    };
   }, [t]);
 
   // Google Analytics — load once on mount
