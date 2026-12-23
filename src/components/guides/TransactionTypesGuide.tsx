@@ -15,9 +15,9 @@ import {
   type BaseTransactionType,
 } from "@/components/forms/transaction-form-parts/transaction-type-visuals";
 import { accumulateTitheBalance } from "@/lib/analytics/maaser-year-summary";
-import { formatCurrency } from "@/lib/utils/currency";
 import { cn } from "@/lib/utils";
 import type { TransactionType } from "@/types/transaction";
+import { formatGuideMoney, formatGuideNumber } from "./guide-format";
 
 const T = "articles.transaction-types";
 
@@ -108,12 +108,6 @@ export function TransactionTypesGuide({
         takesChomesh && chomesh,
       ) * 100,
     ) / 100;
-  const money = (value: number) =>
-    formatCurrency(Math.abs(value), "ILS", i18n.language);
-  const number = (value: number) =>
-    new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 }).format(
-      Math.abs(value),
-    );
   const SelectedIcon = TYPE_ICON[selected.type];
   const OpeningIcon = TYPE_ICON.initial_balance;
 
@@ -273,7 +267,7 @@ export function TransactionTypesGuide({
               >
                 <bdi dir="ltr">
                   {change > 0 ? "+" : change < 0 ? "−" : ""}
-                  {number(change)}
+                  {formatGuideNumber(Math.abs(change), i18n.language)}
                 </bdi>{" "}
                 ₪
               </p>
@@ -283,9 +277,16 @@ export function TransactionTypesGuide({
                 aria-atomic="true"
               >
                 {change > 0
-                  ? t(`${T}.sim.up`, { amount: money(change) })
+                  ? t(`${T}.sim.up`, {
+                      amount: formatGuideMoney(Math.abs(change), i18n.language),
+                    })
                   : change < 0
-                    ? t(`${T}.sim.down`, { amount: money(change) })
+                    ? t(`${T}.sim.down`, {
+                        amount: formatGuideMoney(
+                          Math.abs(change),
+                          i18n.language,
+                        ),
+                      })
                     : t(`${T}.sim.same`)}
               </p>
             </div>

@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
+import { listSourceFiles } from "./list-source-files";
 
 /**
  * Physical-direction Tailwind classes (ml-, mr-, pl-, pr-, left-, right-,
@@ -39,18 +39,6 @@ export function findPhysicalDirectionClasses(source: string): PhysicalDirectionH
     }
   });
   return hits;
-}
-
-function listSourceFiles(directory: string, out: string[] = []): string[] {
-  for (const entry of readdirSync(directory)) {
-    const path = join(directory, entry);
-    if (statSync(path).isDirectory()) {
-      listSourceFiles(path, out);
-    } else if (/\.(ts|tsx)$/.test(entry) && !entry.includes(".test.")) {
-      out.push(path.replaceAll("\\", "/"));
-    }
-  }
-  return out;
 }
 
 /** Count of physical-direction classes per file under `root` (files with none are omitted). */
