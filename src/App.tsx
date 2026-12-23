@@ -22,6 +22,7 @@ import { setPlatform as setGlobalPlatform } from "./lib/platformManager";
 import { useDonationStore } from "./lib/store";
 import { checkAndSendDesktopReminder } from "./lib/data-layer/reminders";
 import { logger } from "@/lib/logger";
+import { syncDocumentTitle } from "@/lib/documentTitle";
 import { cn } from "@/lib/utils/index";
 import { AssistantFab } from "./components/ai-intake/AssistantFab";
 import { useMyAiAccess } from "./lib/ai/ai-access";
@@ -149,6 +150,7 @@ function App() {
   useEffect(() => {
     document.documentElement.dir = i18n.dir();
     document.documentElement.lang = i18n.language;
+    syncDocumentTitle(i18n.language);
   }, [i18n, i18n.language]);
 
   // Desktop: resolve app lock status (enabled + unlocked) then set app ready
