@@ -3,9 +3,9 @@
  *
  * Produces the exact text of the <script type="application/ld+json"> that the build-time snapshot
  * writes into dist/landing/index.html (same builder, same escaping), and keeps exactly one such
- * script in the document while the landing page is mounted. Companion helpers also clear the
- * snapshot's /landing canonical so client-side navigations away from /landing do not leave it
- * behind for other routes.
+ * script in the document while the landing page is mounted. Companion helpers also keep the
+ * snapshot's /landing canonical present while Landing is mounted and remove it on leave, so
+ * client-side navigations away from /landing do not leave it behind for other routes.
  */
 import {
   buildLandingJsonLd,
@@ -62,6 +62,37 @@ export function removeLandingCanonical(doc: Document): void {
       link.remove();
     }
   }
+}
+
+/**
+ * Ensures the exact snapshot `/landing` canonical is in the document while Landing is mounted.
+ * Reuses an existing landing-owned `link[rel="canonical"]` (the static snapshot's, or one left
+ * by an earlier mount) and only rewrites its href if it differs. Creates the link when missing,
+ * e.g. after client-side navigation back to `/landing`. Leaves unrelated canonicals untouched.
+ * Returns a cleanup that removes only the landing-owned canonical.
+ */
+export function applyLandingCanonical(doc: Document): () => void {
+  const landingLinks = Array.from(
+    doc.querySelectorAll<HTMLLinkElement>(CANONICAL_SELECTOR)
+  ).filter((link) => {
+    const href = link.getAttribute("href");
+    return href !== null && isLandingCanonicalHref(href);
+  });
+  let link = landingLinks[0];
+  for (const extra of landingLinks.slice(1)) {
+    extra.remove();
+  }
+  if (!link) {
+    link = doc.createElement("link");
+    link.setAttribute("rel", "canonical");
+    doc.head.appendChild(link);
+  }
+  if (link.getAttribute("href") !== LANDING_CANONICAL_HREF) {
+    link.setAttribute("href", LANDING_CANONICAL_HREF);
+  }
+  return () => {
+    removeLandingCanonical(doc);
+  };
 }
 
 /**

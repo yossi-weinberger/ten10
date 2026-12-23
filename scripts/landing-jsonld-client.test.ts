@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  applyLandingCanonical,
   applyLandingJsonLd,
   isLandingCanonicalHref,
   LANDING_CANONICAL_HREF,
@@ -141,27 +142,64 @@ describe("landing canonical cleanup on the client", () => {
     expect(isLandingCanonicalHref("")).toBe(false);
   });
 
-  it("mount: leaves the snapshot landing canonical in the DOM while mounted", () => {
+  it("mount: reuses the snapshot landing canonical and keeps it while mounted", () => {
     const landing = appendCanonical(LANDING_CANONICAL_HREF);
-    const cleanupJsonLd = applyLandingJsonLd(document);
+    const cleanupCanonical = applyLandingCanonical(document);
 
     expect(canonicalLinks()).toHaveLength(1);
     expect(canonicalLinks()[0]).toBe(landing);
     expect(canonicalLinks()[0].getAttribute("href")).toBe(LANDING_CANONICAL_HREF);
 
+    cleanupCanonical();
+  });
+
+  it("language change: re-running the [t] JSON-LD effect keeps the landing canonical", () => {
+    const landing = appendCanonical(LANDING_CANONICAL_HREF);
+    const cleanupCanonical = applyLandingCanonical(document);
+    const cleanupJsonLd = applyLandingJsonLd(document);
+
+    // he <-> en only re-runs the [t] effect: JSON-LD is cleaned up and re-applied.
+    // The canonical lives in a dedicated [] mount/unmount effect, so it stays.
     cleanupJsonLd();
-    removeLandingCanonical(document);
+    const cleanupJsonLdAfterLang = applyLandingJsonLd(document);
+
+    expect(canonicalLinks()).toHaveLength(1);
+    expect(canonicalLinks()[0]).toBe(landing);
+    expect(canonicalLinks()[0].getAttribute("href")).toBe(LANDING_CANONICAL_HREF);
+    expect(ldJsonScripts()).toHaveLength(1);
+
+    cleanupJsonLdAfterLang();
+    cleanupCanonical();
   });
 
   it("unmount: removes the /landing canonical left by the static snapshot", () => {
     appendCanonical(LANDING_CANONICAL_HREF);
     const cleanupJsonLd = applyLandingJsonLd(document);
+    const cleanupCanonical = applyLandingCanonical(document);
 
     cleanupJsonLd();
-    removeLandingCanonical(document);
+    cleanupCanonical();
 
     expect(canonicalLinks()).toHaveLength(0);
     expect(ldJsonScripts()).toHaveLength(0);
+  });
+
+  it("remount: restores the exact landing canonical after client-side back navigation", () => {
+    appendCanonical(LANDING_CANONICAL_HREF);
+    const firstMount = applyLandingCanonical(document);
+    firstMount();
+    expect(canonicalLinks()).toHaveLength(0);
+
+    const remount = applyLandingCanonical(document);
+
+    expect(canonicalLinks()).toHaveLength(1);
+    expect(canonicalLinks()[0].getAttribute("href")).toBe(LANDING_CANONICAL_HREF);
+    expect(canonicalLinks()[0].getAttribute("href")).toBe(
+      "https://ten10-app.com/landing"
+    );
+
+    remount();
+    expect(canonicalLinks()).toHaveLength(0);
   });
 
   it("unmount: does not remove a non-landing canonical set by another route", () => {

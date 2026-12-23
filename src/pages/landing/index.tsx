@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import {
+  applyLandingCanonical,
   applyLandingJsonLd,
-  removeLandingCanonical,
 } from "@/lib/seo/landingJsonLdClient";
 import { useEffect, useState, useRef } from "react";
 import { useReducedMotion } from "framer-motion";
@@ -187,14 +187,14 @@ const LandingPage: React.FC = () => {
 
     // Schema.org structured data: the same graph as the build-time snapshot
     // (src/lib/seo/landingSnapshot.ts), so JS and non-JS crawlers see identical JSON-LD.
-    // Also drop the snapshot's /landing canonical on leave so SPA navigations do not
-    // leave https://ten10-app.com/landing behind for /login and other routes.
-    const cleanupJsonLd = applyLandingJsonLd(document);
-    return () => {
-      cleanupJsonLd();
-      removeLandingCanonical(document);
-    };
+    return applyLandingJsonLd(document);
   }, [t]);
+
+  // Canonical is independent of language / [t]: a he<->en switch re-runs the SEO effect
+  // above, and must not drop the /landing canonical while the page stays mounted.
+  useEffect(() => {
+    return applyLandingCanonical(document);
+  }, []);
 
   // Google Analytics — load once on mount
   useEffect(() => {
