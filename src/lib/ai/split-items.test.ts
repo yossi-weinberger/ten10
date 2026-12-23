@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { invoke, aiCallsAllowed, claimBetaConsentRequired } = vi.hoisted(() => ({
   invoke: vi.fn(),
   aiCallsAllowed: vi.fn(() => true),
-  claimBetaConsentRequired: vi.fn(async (_error: unknown, _data: unknown) => false),
+  claimBetaConsentRequired: vi.fn(async () => false),
 }));
 
 vi.mock("@/lib/supabaseClient", () => ({
@@ -15,7 +15,7 @@ vi.mock("@/lib/ai/flags", () => ({
 }));
 
 vi.mock("@/lib/ai/beta-consent-required", () => ({
-  claimBetaConsentRequired: (error: unknown, data: unknown) => claimBetaConsentRequired(error, data),
+  claimBetaConsentRequired,
 }));
 
 import { splitItems } from "./split-items";
