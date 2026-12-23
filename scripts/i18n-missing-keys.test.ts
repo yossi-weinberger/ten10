@@ -4,13 +4,11 @@ import { auditMissingKeys, findMissingKeys, loadLocaleTrees, type LocaleTrees } 
 
 /**
  * Literal keys that were already missing when this check landed (2026-12-15).
- * Counts may only go down. Both are real bugs that show a raw key today:
- * - NotificationSettingsCard: settings "notifications.comingSoon" (only financial.comingSoon exists)
+ * Counts may only go down. Remaining legacy debt:
  * - ProfilePage: auth "profile.security.updateError"
- * Fixing them needs Hebrew and English copy, which is a product call.
+ * Fixing it needs Hebrew and English copy, which is a product call.
  */
 const LEGACY_MISSING_KEYS: Record<string, number> = {
-  "src/components/settings/NotificationSettingsCard.tsx": 1,
   "src/pages/ProfilePage.tsx": 1,
 };
 
