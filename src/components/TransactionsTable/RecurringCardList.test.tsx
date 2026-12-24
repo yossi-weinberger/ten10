@@ -724,6 +724,7 @@ describe("RecurringCardList", () => {
       />,
     );
 
+    expect(markup).toContain('data-testid="mobile-selection-ring"');
     expect(markup).toContain("ring-2 ring-inset ring-primary");
     expect(markup).toContain('data-testid="mobile-selection-tint"');
     expect(markup).toContain('data-testid="mobile-selection-circle"');

@@ -1640,6 +1640,7 @@ describe("TransactionCardList", () => {
         />
       );
 
+      expect(markup).toContain('data-testid="mobile-selection-ring"');
       expect(markup).toContain("ring-2 ring-inset ring-primary");
       expect(markup).toContain("bg-primary/[0.09]");
       expect(markup).toContain('data-testid="mobile-selection-tint"');

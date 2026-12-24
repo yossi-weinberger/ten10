@@ -409,6 +409,7 @@ describe("ImportReviewCards swipe surface", () => {
     expect(selected.className).toContain("ring-2 ring-primary ring-offset-2");
     expect(selected.className).not.toContain("ring-inset");
     expect(selected.querySelector("[data-testid='mobile-selection-tint']")).toBeNull();
+    expect(selected.querySelector("[data-testid='mobile-selection-ring']")).toBeNull();
     expect(selected.querySelector("[data-testid='mobile-selection-circle']")).toBeNull();
   });
 });

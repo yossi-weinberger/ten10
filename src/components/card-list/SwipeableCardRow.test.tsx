@@ -341,9 +341,10 @@ describe("SwipeableCardRow", () => {
     expect(markup).toContain("ring-2 ring-primary ring-offset-2");
     expect(markup).not.toContain("ring-inset");
     expect(markup).not.toContain('data-testid="mobile-selection-tint"');
+    expect(markup).not.toContain('data-testid="mobile-selection-ring"');
   });
 
-  it("applies inset ring and tint when insetSelectionChrome is on", () => {
+  it("applies inset ring overlay and tint when insetSelectionChrome is on", () => {
     const markup = renderToStaticMarkup(
       <Harness
         isSelected
@@ -352,10 +353,58 @@ describe("SwipeableCardRow", () => {
         actions={editAndDelete(() => undefined, () => undefined)}
       />,
     );
-    expect(markup).toContain("ring-2 ring-inset ring-primary");
     expect(markup).toContain("relative isolate");
     expect(markup).toContain('data-testid="mobile-selection-tint"');
     expect(markup).toContain("bg-primary/[0.09]");
+    expect(markup).toContain('data-testid="mobile-selection-ring"');
+    expect(markup).toContain(
+      "pointer-events-none absolute inset-0 z-10 rounded-[inherit] ring-2 ring-inset ring-primary",
+    );
     expect(markup).not.toContain("ring-offset-2");
+  });
+
+  it("stacks the selection ring overlay after children so it paints above the amount panel", () => {
+    const longPressTriggeredRef = { current: false };
+    const { container } = render(
+      <SwipeableCardRow
+        id="row-stack"
+        actions={editAndDelete(() => undefined, () => undefined)}
+        isSelected
+        inSelectionMode
+        selectionDisabled={false}
+        insetSelectionChrome
+        onActivate={() => undefined}
+        onKeyDown={() => undefined}
+        longPressTriggeredRef={longPressTriggeredRef}
+        isRTL={false}
+        openId={null}
+        onSwipeOpen={() => undefined}
+        onSwipeClose={() => undefined}
+      >
+        <div data-testid="selection-chip">chip</div>
+        <div data-testid="amount-panel">12 ₪</div>
+      </SwipeableCardRow>,
+    );
+
+    const card = container.querySelector('[role="button"]');
+    expect(card).toBeTruthy();
+    const children = Array.from(card!.children) as HTMLElement[];
+    const tintIndex = children.findIndex((el) => el.dataset.testid === "mobile-selection-tint");
+    const amountIndex = children.findIndex((el) => el.dataset.testid === "amount-panel");
+    const ringIndex = children.findIndex((el) => el.dataset.testid === "mobile-selection-ring");
+
+    expect(tintIndex).toBeGreaterThanOrEqual(0);
+    expect(amountIndex).toBeGreaterThan(tintIndex);
+    expect(ringIndex).toBeGreaterThan(amountIndex);
+    expect(children[ringIndex]).toHaveClass(
+      "pointer-events-none",
+      "absolute",
+      "inset-0",
+      "z-10",
+      "rounded-[inherit]",
+      "ring-2",
+      "ring-inset",
+      "ring-primary",
+    );
   });
 });

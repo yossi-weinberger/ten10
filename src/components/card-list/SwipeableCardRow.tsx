@@ -350,9 +350,9 @@ export function SwipeableCardRow({
         className={cn(
           "flex min-h-[64px] cursor-pointer items-center gap-3 p-3 hover:shadow-md active:scale-[0.99] select-none [-webkit-touch-callout:none] mobile-card:touch-pan-y",
           surfaceClassName,
-          isSelected &&
-            insetSelectionChrome &&
-            "relative isolate ring-2 ring-inset ring-primary",
+          // Isolate so the under-content tint can sit at -z-10; ring lives on a
+          // later overlay so the amount panel cannot paint over it.
+          isSelected && insetSelectionChrome && "relative isolate",
           isSelected && !insetSelectionChrome && "ring-2 ring-primary ring-offset-2",
         )}
         onClick={handleCardClick}
@@ -371,6 +371,13 @@ export function SwipeableCardRow({
           />
         ) : null}
         {children}
+        {isSelected && insetSelectionChrome ? (
+          <div
+            data-testid="mobile-selection-ring"
+            className="pointer-events-none absolute inset-0 z-10 rounded-[inherit] ring-2 ring-inset ring-primary"
+            aria-hidden="true"
+          />
+        ) : null}
       </Card>
   );
 
