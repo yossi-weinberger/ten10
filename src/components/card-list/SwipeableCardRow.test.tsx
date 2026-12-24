@@ -62,14 +62,18 @@ function viewportMatchMedia(viewport: SwipeViewport) {
 function Harness({
   isRTL = false,
   inSelectionMode = false,
+  isSelected = false,
   selectionDisabled = false,
+  insetSelectionChrome = false,
   onActivate = () => undefined,
   onToggleSelected,
   actions,
 }: {
   isRTL?: boolean;
   inSelectionMode?: boolean;
+  isSelected?: boolean;
   selectionDisabled?: boolean;
+  insetSelectionChrome?: boolean;
   onActivate?: () => void;
   onToggleSelected?: (id: string) => void;
   actions: readonly SwipeCardAction[];
@@ -80,9 +84,10 @@ function Harness({
     <SwipeableCardRow
       id="row-1"
       actions={actions}
-      isSelected={false}
+      isSelected={isSelected}
       inSelectionMode={inSelectionMode}
       selectionDisabled={selectionDisabled}
+      insetSelectionChrome={insetSelectionChrome}
       onToggleSelected={onToggleSelected}
       onActivate={onActivate}
       onKeyDown={() => undefined}
@@ -323,5 +328,81 @@ describe("SwipeableCardRow", () => {
       expect(readTranslateX(card)).toBe(-128);
       expect(card.closest("[data-swipe-row]")?.querySelector("[class*='end-0']")).toBeTruthy();
     }
+  });
+
+  it("keeps the legacy outer ring when insetSelectionChrome is off", () => {
+    const markup = renderToStaticMarkup(
+      <Harness
+        isSelected
+        inSelectionMode
+        actions={editAndDelete(() => undefined, () => undefined)}
+      />,
+    );
+    expect(markup).toContain("ring-2 ring-primary ring-offset-2");
+    expect(markup).not.toContain("ring-inset");
+    expect(markup).not.toContain('data-testid="mobile-selection-tint"');
+    expect(markup).not.toContain('data-testid="mobile-selection-ring"');
+  });
+
+  it("applies inset ring overlay without tint when insetSelectionChrome is on", () => {
+    const markup = renderToStaticMarkup(
+      <Harness
+        isSelected
+        inSelectionMode
+        insetSelectionChrome
+        actions={editAndDelete(() => undefined, () => undefined)}
+      />,
+    );
+    expect(markup).not.toContain('data-testid="mobile-selection-tint"');
+    expect(markup).not.toContain("bg-primary/[0.09]");
+    expect(markup).toContain('data-testid="mobile-selection-ring"');
+    expect(markup).toContain(
+      "pointer-events-none absolute inset-0 z-10 rounded-[inherit] ring-2 ring-inset ring-primary",
+    );
+    expect(markup).not.toContain("ring-offset-2");
+  });
+
+  it("stacks the selection ring overlay after children so it paints above the amount panel", () => {
+    const longPressTriggeredRef = { current: false };
+    const { container } = render(
+      <SwipeableCardRow
+        id="row-stack"
+        actions={editAndDelete(() => undefined, () => undefined)}
+        isSelected
+        inSelectionMode
+        selectionDisabled={false}
+        insetSelectionChrome
+        onActivate={() => undefined}
+        onKeyDown={() => undefined}
+        longPressTriggeredRef={longPressTriggeredRef}
+        isRTL={false}
+        openId={null}
+        onSwipeOpen={() => undefined}
+        onSwipeClose={() => undefined}
+      >
+        <div data-testid="selection-chip">chip</div>
+        <div data-testid="amount-panel">12 ₪</div>
+      </SwipeableCardRow>,
+    );
+
+    const card = container.querySelector('[role="button"]');
+    expect(card).toBeTruthy();
+    const children = Array.from(card!.children) as HTMLElement[];
+    expect(children.find((el) => el.dataset.testid === "mobile-selection-tint")).toBeUndefined();
+    const amountIndex = children.findIndex((el) => el.dataset.testid === "amount-panel");
+    const ringIndex = children.findIndex((el) => el.dataset.testid === "mobile-selection-ring");
+
+    expect(amountIndex).toBeGreaterThanOrEqual(0);
+    expect(ringIndex).toBeGreaterThan(amountIndex);
+    expect(children[ringIndex]).toHaveClass(
+      "pointer-events-none",
+      "absolute",
+      "inset-0",
+      "z-10",
+      "rounded-[inherit]",
+      "ring-2",
+      "ring-inset",
+      "ring-primary",
+    );
   });
 });

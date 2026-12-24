@@ -424,6 +424,7 @@ export function RecurringCardList({
               openId={swipeOpenId}
               onSwipeOpen={handleSwipeOpen}
               onSwipeClose={handleSwipeClose}
+              insetSelectionChrome
               actions={[
                 {
                   icon: <Edit3 className="h-5 w-5" />,
@@ -440,7 +441,11 @@ export function RecurringCardList({
                 },
               ]}
             >
-              <TypeIconChip type={row.type} />
+              <TypeIconChip
+                type={row.type}
+                selectionMode={inSelectionMode}
+                selected={isSelected}
+              />
               <div className="min-w-0 flex-1 overflow-hidden">
                 <MaskedText className="block truncate text-[12px] font-medium leading-none">
                   {row.description || "-"}
