@@ -5,7 +5,6 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { useMediaQuery } from "@/hooks/use-media-query";
-import { MOBILE_SELECTION_CLEARANCE_CLASS } from "@/lib/responsive";
 import { decideSortMenuPlacement } from "@/components/sortMenuPlacement";
 import { TransactionsTableDisplay } from "./TransactionsTableDisplay";
 
@@ -531,26 +530,22 @@ describe("TransactionsTableDisplay reactive card layout", () => {
     expect(api.fetchTransactions).toHaveBeenCalledTimes(1);
   });
 
-  it("pads the list and Load More while the mobile selection bar is showing", async () => {
+  it("does not pad the list wrapper for selection — clearance lives on the app scroller", async () => {
     rows.current = [sample];
     pagination.hasMore = true;
     pagination.totalCount = 2;
     vi.mocked(useMediaQuery).mockReturnValue(true);
     const user = userEvent.setup();
-    const view = renderDisplay();
+    renderDisplay();
 
-    expect(screen.getByRole("button", { name: "pagination.loadMore" }).closest("div.space-y-4")?.className).not.toContain(
-      "max-md:pb-",
-    );
+    const listWrapClass = () =>
+      screen.getByRole("button", { name: "pagination.loadMore" }).closest("div.space-y-4")?.className ??
+      "";
+
+    expect(listWrapClass()).not.toContain("max-md:pb-");
 
     await user.click(screen.getByRole("button", { name: "card-tx-1" }));
-    const loadMore = screen.getByRole("button", { name: "pagination.loadMore" });
-    expect(loadMore.closest("div.space-y-4")?.className).toContain(MOBILE_SELECTION_CLEARANCE_CLASS);
-
-    vi.mocked(useMediaQuery).mockReturnValue(false);
-    view.rerender(<TransactionsTableDisplay />);
-    expect(screen.getByRole("button", { name: "pagination.loadMore" }).closest("div.space-y-4")?.className).not.toContain(
-      MOBILE_SELECTION_CLEARANCE_CLASS,
-    );
+    expect(listWrapClass()).not.toContain("max-md:pb-");
+    expect(listWrapClass()).not.toContain("mobile-landscape:pb-");
   });
 });

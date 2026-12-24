@@ -10,7 +10,6 @@ import { useCalendarPreview } from "@/lib/calendar/calendar-preview";
 import {
   COARSE_POINTER_QUERY,
   MOBILE_CARD_QUERY,
-  MOBILE_SELECTION_CLEARANCE_CLASS,
 } from "@/lib/responsive";
 import type { RecurringTransaction } from "@/types/transaction";
 import { RecurringCardList } from "./RecurringCardList";
@@ -260,6 +259,7 @@ afterEach(() => {
   document.body.style.pointerEvents = "";
   document.body.style.overflow = "";
   document.body.removeAttribute("data-scroll-locked");
+  delete document.body.dataset.mobileSelectionActive;
   vi.useRealTimers();
 });
 
@@ -669,7 +669,7 @@ describe("RecurringCardList", () => {
     expect(screen.getByText("Rent")).toBeInTheDocument();
   });
 
-  it("selects on long press and toggles with a tap, and pads the list while the bar is shown", () => {
+  it("selects on long press and toggles with a tap, and marks the body while the bar is shown", () => {
     vi.useFakeTimers();
     render(
       <SelectionHarness
@@ -679,6 +679,8 @@ describe("RecurringCardList", () => {
         ]}
       />,
     );
+
+    expect(document.body.dataset.mobileSelectionActive).toBeUndefined();
 
     const rent = cardTitled("Rent");
     act(() => {
@@ -691,14 +693,18 @@ describe("RecurringCardList", () => {
     const region = screen.getByRole("region", { name: "bulk-region" });
     expect(region).toHaveTextContent("count:1");
     expect(cardTitled("Rent")).toHaveAttribute("aria-pressed", "true");
+    expect(document.body.dataset.mobileSelectionActive).toBe("true");
     const list = cardTitled("Rent").parentElement?.parentElement;
-    expect(list?.className).toContain(MOBILE_SELECTION_CLEARANCE_CLASS);
+    expect(list?.className ?? "").not.toContain("max-md:pb-");
 
     fireEvent.click(cardTitled("Internet"));
     expect(screen.getByRole("region", { name: "bulk-region" })).toHaveTextContent("count:2");
 
     fireEvent.click(cardTitled("Rent"));
     expect(screen.getByRole("region", { name: "bulk-region" })).toHaveTextContent("count:1");
+
+    fireEvent.click(screen.getByRole("button", { name: "clear-bulk" }));
+    expect(document.body.dataset.mobileSelectionActive).toBeUndefined();
   });
 
   it("disables edit for a completed row on the swipe action and in the drawer", async () => {

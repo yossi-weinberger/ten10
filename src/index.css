@@ -27,6 +27,17 @@
   }
 }
 
+/*
+  While mobile multi-select is on, pad the app shell scroller so mid-list cards can
+  scroll fully above the fixed bulk bar (list-wrapper padding alone only helps at the end).
+  Matches MOBILE_COMPACT_QUERY: below md, plus short coarse-pointer landscape.
+*/
+@media (max-width: 767px), ((pointer: coarse) and (max-height: 500px)) {
+  body[data-mobile-selection-active="true"] [data-app-main-scroll] {
+    padding-bottom: calc(11rem + env(safe-area-inset-bottom));
+  }
+}
+
 /* 
   Global CSS Variables Configuration
   ----------------------------------

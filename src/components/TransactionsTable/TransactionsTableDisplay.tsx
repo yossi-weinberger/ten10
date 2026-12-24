@@ -61,7 +61,6 @@ import {
   isCalendarMonthTransition,
 } from "@/lib/calendar/calendar-period";
 import { useMobileCardLayout } from "@/hooks/useMobileCardLayout";
-import { MOBILE_SELECTION_CLEARANCE_CLASS } from "@/lib/responsive";
 import { cn } from "@/lib/utils";
 
 // sortableColumns definition - will be defined inside the component to use t()
@@ -669,12 +668,7 @@ export function TransactionsTableDisplay() {
           {t("messages.loadingError", { error })}
         </p>
       )}
-      <div
-        className={cn(
-          "space-y-4",
-          useMobileCards && selection.selectedCount > 0 && MOBILE_SELECTION_CLEARANCE_CLASS,
-        )}
-      >
+      <div className="space-y-4">
       {useMobileCards ? (
         <>
           <TransactionCardList

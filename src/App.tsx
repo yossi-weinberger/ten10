@@ -430,6 +430,7 @@ function App() {
         )}
 
         <div
+          data-app-main-scroll
           className={`flex-1 h-full overflow-y-auto flex flex-col ${
             isFullScreenPage ? "w-full" : ""
           }`}

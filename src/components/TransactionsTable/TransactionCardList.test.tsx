@@ -270,6 +270,7 @@ describe("TransactionCardList", () => {
 
   afterEach(() => {
     cleanup();
+    delete document.body.dataset.mobileSelectionActive;
   });
 
   it("renders neutral cards with income amount panel and type chip", () => {
@@ -1377,6 +1378,7 @@ describe("TransactionCardList", () => {
     afterEach(() => {
       vi.restoreAllMocks();
       vi.useRealTimers();
+      delete document.body.dataset.mobileSelectionActive;
     });
 
     it("long-press enters selection mode by toggling the card", async () => {
@@ -1672,6 +1674,55 @@ describe("TransactionCardList", () => {
       expect(screen.getAllByText("Edit").length).toBeGreaterThanOrEqual(1);
       expect(screen.getAllByText("Delete").length).toBeGreaterThanOrEqual(1);
       expect(screen.getByText("Clear")).toBeInTheDocument();
+      expect(document.body.dataset.mobileSelectionActive).toBe("true");
+    });
+
+    it("clears the mobile selection body flag when selection empties", () => {
+      const { rerender } = render(
+        <TransactionCardList
+          transactions={[mockTransactions[0]]}
+          onEdit={vi.fn()}
+          onDelete={vi.fn()}
+          onEditRecurring={vi.fn()}
+          isFetchingRec={false}
+          loading={false}
+          selectedIds={new Set(["1"])}
+          onToggleSelected={vi.fn()}
+          onClearSelection={vi.fn()}
+          selectedCountLabel="1 selected"
+          editLabel="Edit"
+          deleteLabel="Delete"
+          clearLabel="Clear"
+          bulkToolbarAriaLabel="Bulk actions"
+          onSelectionEdit={vi.fn()}
+          onSelectionDelete={vi.fn()}
+        />,
+      );
+
+      expect(document.body.dataset.mobileSelectionActive).toBe("true");
+
+      rerender(
+        <TransactionCardList
+          transactions={[mockTransactions[0]]}
+          onEdit={vi.fn()}
+          onDelete={vi.fn()}
+          onEditRecurring={vi.fn()}
+          isFetchingRec={false}
+          loading={false}
+          selectedIds={new Set()}
+          onToggleSelected={vi.fn()}
+          onClearSelection={vi.fn()}
+          selectedCountLabel="0 selected"
+          editLabel="Edit"
+          deleteLabel="Delete"
+          clearLabel="Clear"
+          bulkToolbarAriaLabel="Bulk actions"
+          onSelectionEdit={vi.fn()}
+          onSelectionDelete={vi.fn()}
+        />,
+      );
+
+      expect(document.body.dataset.mobileSelectionActive).toBeUndefined();
     });
 
     it("hides BulkActionsToolbar when no items are selected", () => {

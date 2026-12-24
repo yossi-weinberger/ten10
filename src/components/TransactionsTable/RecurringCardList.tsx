@@ -37,7 +37,6 @@ import { PH_SENSITIVE_PROPS } from "@/lib/analytics/posthog-masking";
 import { formatPaymentMethod } from "@/lib/payment-methods";
 import { formatCurrency, hasStoredCurrencyConversion } from "@/lib/utils/currency";
 import { useDonationStore } from "@/lib/store";
-import { MOBILE_SELECTION_CLEARANCE_CLASS } from "@/lib/responsive";
 import { cn, formatBoolean } from "@/lib/utils/formatting";
 import { useMobileSelectionBodyFlag } from "@/hooks/useMobileSelectionBodyFlag";
 import { useRestoreOverlayOnUnmount } from "@/hooks/useRestoreOverlayOnUnmount";
@@ -367,12 +366,7 @@ export function RecurringCardList({
           dir={i18n.dir()}
         />
       ) : null}
-      <div
-        className={cn(
-          "space-y-2",
-          inSelectionMode && MOBILE_SELECTION_CLEARANCE_CLASS,
-        )}
-      >
+      <div className="space-y-2">
         {error ? (
           <p className="text-center text-destructive">
             {t("messages.loadingError", { error })}

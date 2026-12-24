@@ -57,6 +57,22 @@ describe("AssistantFab", () => {
     vi.useRealTimers();
   });
 
+  it("hides while mobile selection mode is active and returns when it clears", async () => {
+    renderFab();
+
+    expect(screen.getByRole("button", { name: "menu.assistant" })).toBeInTheDocument();
+
+    document.body.dataset.mobileSelectionActive = "true";
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: "menu.assistant" })).not.toBeInTheDocument();
+    });
+
+    delete document.body.dataset.mobileSelectionActive;
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "menu.assistant" })).toBeInTheDocument();
+    });
+  });
+
   it("hides while a card swipe strip is open and returns when it closes", async () => {
     renderFab();
 
