@@ -15,13 +15,14 @@ describe("TypeIconChip", () => {
     expect(screen.queryByTestId("mobile-selection-circle")).not.toBeInTheDocument();
   });
 
-  it("renders an empty primary circle when selection mode and unselected", () => {
+  it("renders an empty muted circle when selection mode and unselected", () => {
     const markup = renderToStaticMarkup(
       <TypeIconChip type="income" selectionMode selected={false} />,
     );
     expect(markup).toContain('data-testid="mobile-selection-circle"');
     expect(markup).toContain('data-selected="false"');
-    expect(markup).toContain("border-2 border-primary");
+    expect(markup).toContain("border-2 border-muted-foreground/80");
+    expect(markup).not.toContain("border-primary");
     expect(markup).not.toContain("bg-primary ");
   });
 

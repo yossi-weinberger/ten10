@@ -411,6 +411,7 @@ describe("ImportReviewCards swipe surface", () => {
     expect(selected.querySelector("[data-testid='mobile-selection-tint']")).toBeNull();
     expect(selected.querySelector("[data-testid='mobile-selection-ring']")).toBeNull();
     expect(selected.querySelector("[data-testid='mobile-selection-circle']")).toBeNull();
+    expect(selected.className).not.toContain("border-muted-foreground/80");
   });
 });
 

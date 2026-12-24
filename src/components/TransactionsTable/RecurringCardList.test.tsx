@@ -726,10 +726,11 @@ describe("RecurringCardList", () => {
 
     expect(markup).toContain('data-testid="mobile-selection-ring"');
     expect(markup).toContain("ring-2 ring-inset ring-primary");
-    expect(markup).toContain('data-testid="mobile-selection-tint"');
+    expect(markup).not.toContain('data-testid="mobile-selection-tint"');
     expect(markup).toContain('data-testid="mobile-selection-circle"');
     expect(markup).toContain('data-selected="true"');
     expect(markup).toContain('data-selected="false"');
+    expect(markup).toContain("border-2 border-muted-foreground/80");
     expect(markup).not.toContain("ring-2 ring-primary ring-offset-2");
   });
 

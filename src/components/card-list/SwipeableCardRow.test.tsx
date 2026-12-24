@@ -344,7 +344,7 @@ describe("SwipeableCardRow", () => {
     expect(markup).not.toContain('data-testid="mobile-selection-ring"');
   });
 
-  it("applies inset ring overlay and tint when insetSelectionChrome is on", () => {
+  it("applies inset ring overlay without tint when insetSelectionChrome is on", () => {
     const markup = renderToStaticMarkup(
       <Harness
         isSelected
@@ -353,9 +353,8 @@ describe("SwipeableCardRow", () => {
         actions={editAndDelete(() => undefined, () => undefined)}
       />,
     );
-    expect(markup).toContain("relative isolate");
-    expect(markup).toContain('data-testid="mobile-selection-tint"');
-    expect(markup).toContain("bg-primary/[0.09]");
+    expect(markup).not.toContain('data-testid="mobile-selection-tint"');
+    expect(markup).not.toContain("bg-primary/[0.09]");
     expect(markup).toContain('data-testid="mobile-selection-ring"');
     expect(markup).toContain(
       "pointer-events-none absolute inset-0 z-10 rounded-[inherit] ring-2 ring-inset ring-primary",
@@ -389,12 +388,11 @@ describe("SwipeableCardRow", () => {
     const card = container.querySelector('[role="button"]');
     expect(card).toBeTruthy();
     const children = Array.from(card!.children) as HTMLElement[];
-    const tintIndex = children.findIndex((el) => el.dataset.testid === "mobile-selection-tint");
+    expect(children.find((el) => el.dataset.testid === "mobile-selection-tint")).toBeUndefined();
     const amountIndex = children.findIndex((el) => el.dataset.testid === "amount-panel");
     const ringIndex = children.findIndex((el) => el.dataset.testid === "mobile-selection-ring");
 
-    expect(tintIndex).toBeGreaterThanOrEqual(0);
-    expect(amountIndex).toBeGreaterThan(tintIndex);
+    expect(amountIndex).toBeGreaterThanOrEqual(0);
     expect(ringIndex).toBeGreaterThan(amountIndex);
     expect(children[ringIndex]).toHaveClass(
       "pointer-events-none",

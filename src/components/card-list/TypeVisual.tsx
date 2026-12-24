@@ -53,7 +53,8 @@ export function TypeIconChip({
           ICON_CHIP_CLASS,
           selected
             ? "bg-primary text-primary-foreground"
-            : "border-2 border-primary bg-transparent",
+            // /40 fails WCAG non-text 3:1 on white; /80 is the lightest common step that passes.
+            : "border-2 border-muted-foreground/80 bg-transparent",
         )}
         data-testid="mobile-selection-circle"
         data-selected={selected ? "true" : "false"}
