@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Check } from "lucide-react";
 import {
   TYPE_CHIP,
   TYPE_ICON,
@@ -33,7 +34,36 @@ const AMOUNT_PANEL_CLASS =
 
 const ICON_CHIP_CLASS = "size-6 shrink-0 rounded-full grid place-items-center";
 
-export function TypeIconChip({ type }: { type: TransactionType }) {
+type TypeIconChipProps = {
+  type: TransactionType;
+  /** When true, replace the type icon with a 24px selection circle. */
+  selectionMode?: boolean;
+  selected?: boolean;
+};
+
+export function TypeIconChip({
+  type,
+  selectionMode = false,
+  selected = false,
+}: TypeIconChipProps) {
+  if (selectionMode) {
+    return (
+      <div
+        className={cn(
+          ICON_CHIP_CLASS,
+          selected
+            ? "bg-primary text-primary-foreground"
+            : "border-2 border-primary bg-transparent",
+        )}
+        data-testid="mobile-selection-circle"
+        data-selected={selected ? "true" : "false"}
+        aria-hidden="true"
+      >
+        {selected ? <Check className="size-3.5 text-primary-foreground" strokeWidth={3} /> : null}
+      </div>
+    );
+  }
+
   const Icon = TYPE_ICON[type];
   return (
     <div className={cn(ICON_CHIP_CLASS, TYPE_CHIP[type])}>

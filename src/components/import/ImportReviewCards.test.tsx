@@ -405,6 +405,11 @@ describe("ImportReviewCards swipe surface", () => {
     expect(selected).toHaveClass("border-primary");
     expect(selected.querySelector("[data-testid='import-review-card-tint']")).not.toBeNull();
     expect(unselected.querySelector("[data-testid='import-review-card-tint']")).toBeNull();
+    // Import path must not opt into transactions/recurring inset chrome.
+    expect(selected.className).toContain("ring-2 ring-primary ring-offset-2");
+    expect(selected.className).not.toContain("ring-inset");
+    expect(selected.querySelector("[data-testid='mobile-selection-tint']")).toBeNull();
+    expect(selected.querySelector("[data-testid='mobile-selection-circle']")).toBeNull();
   });
 });
 

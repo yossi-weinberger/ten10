@@ -87,6 +87,12 @@ export interface SwipeableCardRowProps {
   /** Defaults to the transactions card: a single button. */
   role?: "button" | "group";
   tabIndex?: number;
+  /**
+   * Opt-in mobile selection chrome: inset primary ring + ~9% primary tint
+   * layer. Off by default so ImportReviewCards (own border + checkbox) stay
+   * unchanged. Transactions/recurring lists pass true.
+   */
+  insetSelectionChrome?: boolean;
 }
 
 export function SwipeableCardRow({
@@ -107,6 +113,7 @@ export function SwipeableCardRow({
   onSwipeClose,
   role = "button",
   tabIndex = 0,
+  insetSelectionChrome = false,
 }: SwipeableCardRowProps) {
   const [swipeOffset, setSwipeOffset] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
@@ -343,7 +350,10 @@ export function SwipeableCardRow({
         className={cn(
           "flex min-h-[64px] cursor-pointer items-center gap-3 p-3 hover:shadow-md active:scale-[0.99] select-none [-webkit-touch-callout:none] mobile-card:touch-pan-y",
           surfaceClassName,
-          isSelected && "ring-2 ring-primary ring-offset-2"
+          isSelected &&
+            insetSelectionChrome &&
+            "relative isolate ring-2 ring-inset ring-primary",
+          isSelected && !insetSelectionChrome && "ring-2 ring-primary ring-offset-2",
         )}
         onClick={handleCardClick}
         onKeyDown={onKeyDown}
@@ -353,6 +363,13 @@ export function SwipeableCardRow({
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerCancel}
       >
+        {isSelected && insetSelectionChrome ? (
+          <div
+            data-testid="mobile-selection-tint"
+            className="pointer-events-none absolute inset-0 -z-10 bg-primary/[0.09]"
+            aria-hidden="true"
+          />
+        ) : null}
         {children}
       </Card>
   );

@@ -1640,7 +1640,35 @@ describe("TransactionCardList", () => {
         />
       );
 
-      expect(markup).toContain("ring-2 ring-primary ring-offset-2");
+      expect(markup).toContain("ring-2 ring-inset ring-primary");
+      expect(markup).toContain("bg-primary/[0.09]");
+      expect(markup).toContain('data-testid="mobile-selection-tint"');
+      expect(markup).toContain('data-testid="mobile-selection-circle"');
+      expect(markup).toContain('data-selected="true"');
+      expect(markup).not.toContain("ring-2 ring-primary ring-offset-2");
+    });
+
+    it("unselected card in selection mode shows empty selection circle", () => {
+      const selectedIds = new Set<string>(["1"]);
+
+      const markup = renderToStaticMarkup(
+        <TransactionCardList
+          transactions={mockTransactions.slice(0, 2)}
+          onEdit={vi.fn()}
+          onDelete={vi.fn()}
+          onEditRecurring={vi.fn()}
+          isFetchingRec={false}
+          loading={false}
+          selectedIds={selectedIds}
+          onToggleSelected={vi.fn()}
+          onClearSelection={vi.fn()}
+          onSelectionEdit={vi.fn()}
+          onSelectionDelete={vi.fn()}
+        />,
+      );
+
+      expect(markup).toContain('data-selected="false"');
+      expect(markup).toContain("border-2 border-primary");
     });
 
     it("shows BulkActionsToolbar when items are selected", () => {

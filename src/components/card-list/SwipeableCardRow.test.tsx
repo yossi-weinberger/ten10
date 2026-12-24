@@ -62,14 +62,18 @@ function viewportMatchMedia(viewport: SwipeViewport) {
 function Harness({
   isRTL = false,
   inSelectionMode = false,
+  isSelected = false,
   selectionDisabled = false,
+  insetSelectionChrome = false,
   onActivate = () => undefined,
   onToggleSelected,
   actions,
 }: {
   isRTL?: boolean;
   inSelectionMode?: boolean;
+  isSelected?: boolean;
   selectionDisabled?: boolean;
+  insetSelectionChrome?: boolean;
   onActivate?: () => void;
   onToggleSelected?: (id: string) => void;
   actions: readonly SwipeCardAction[];
@@ -80,9 +84,10 @@ function Harness({
     <SwipeableCardRow
       id="row-1"
       actions={actions}
-      isSelected={false}
+      isSelected={isSelected}
       inSelectionMode={inSelectionMode}
       selectionDisabled={selectionDisabled}
+      insetSelectionChrome={insetSelectionChrome}
       onToggleSelected={onToggleSelected}
       onActivate={onActivate}
       onKeyDown={() => undefined}
@@ -323,5 +328,34 @@ describe("SwipeableCardRow", () => {
       expect(readTranslateX(card)).toBe(-128);
       expect(card.closest("[data-swipe-row]")?.querySelector("[class*='end-0']")).toBeTruthy();
     }
+  });
+
+  it("keeps the legacy outer ring when insetSelectionChrome is off", () => {
+    const markup = renderToStaticMarkup(
+      <Harness
+        isSelected
+        inSelectionMode
+        actions={editAndDelete(() => undefined, () => undefined)}
+      />,
+    );
+    expect(markup).toContain("ring-2 ring-primary ring-offset-2");
+    expect(markup).not.toContain("ring-inset");
+    expect(markup).not.toContain('data-testid="mobile-selection-tint"');
+  });
+
+  it("applies inset ring and tint when insetSelectionChrome is on", () => {
+    const markup = renderToStaticMarkup(
+      <Harness
+        isSelected
+        inSelectionMode
+        insetSelectionChrome
+        actions={editAndDelete(() => undefined, () => undefined)}
+      />,
+    );
+    expect(markup).toContain("ring-2 ring-inset ring-primary");
+    expect(markup).toContain("relative isolate");
+    expect(markup).toContain('data-testid="mobile-selection-tint"');
+    expect(markup).toContain("bg-primary/[0.09]");
+    expect(markup).not.toContain("ring-offset-2");
   });
 });
