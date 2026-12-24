@@ -5,6 +5,8 @@ import {
   useEffect,
   useMemo,
   useCallback,
+  type CSSProperties,
+  type ReactNode,
 } from "react";
 import { useTranslation } from "react-i18next";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -35,10 +37,18 @@ const LoadingFallback = () => (
   </div>
 );
 
+/** Mobile sticky TOC: sit under the fixed top bar; keep sticky in landscape >= md. */
+export const HALACHA_MOBILE_TOC_STICKY_CLASS =
+  "sticky top-0 z-10 bg-background py-2 max-md:top-[var(--mobile-topbar-h,52px)] mobile-landscape:!sticky mobile-landscape:top-[var(--mobile-topbar-h,52px)] md:static md:w-64 md:flex-shrink-0 md:bg-transparent md:py-0";
+
+/** Desktop keeps 155px; mobile clears top bar + measured TOC height. */
+export const HALACHA_SECTION_SCROLL_MT_CLASS =
+  "scroll-mt-[155px] max-md:scroll-mt-[calc(var(--mobile-topbar-h,52px)+var(--halacha-mobile-toc-h,15.5rem))] mobile-landscape:scroll-mt-[calc(var(--mobile-topbar-h,52px)+var(--halacha-mobile-toc-h,15.5rem))]";
+
 interface TabInfo {
   value: string;
   label: string;
-  component: React.ReactNode;
+  component: ReactNode;
 }
 
 interface HalachaPageProps {
@@ -120,8 +130,7 @@ function HalachaPageContent({ initialTab }: HalachaPageProps) {
 
       if (section) {
         if (isMobile) {
-          // For mobile, a simple scrollIntoView is best.
-          // The `scroll-mt-24` class on the section handles the sticky header offset.
+          // Mobile: scrollIntoView; section scroll-margin clears the fixed top bar + sticky TOC.
           section.scrollIntoView({
             behavior: "smooth",
             block: "start",
@@ -187,6 +196,40 @@ function HalachaPageContent({ initialTab }: HalachaPageProps) {
 
   // Scroll container ref for intersection observer
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const tocStickyRef = useRef<HTMLDivElement | null>(null);
+  const [mobileTocHeightPx, setMobileTocHeightPx] = useState<number | null>(
+    null
+  );
+
+  // Keep --halacha-mobile-toc-h in sync with the sticky TOC card so scroll-margin
+  // clears the real height (English wraps taller than Hebrew at 320px).
+  useEffect(() => {
+    const el = tocStickyRef.current;
+    if (!el) return;
+
+    const mobileTocQuery = window.matchMedia(
+      "(max-width: 767px), ((pointer: coarse) and (max-height: 500px))"
+    );
+
+    const syncHeight = () => {
+      if (!mobileTocQuery.matches) {
+        setMobileTocHeightPx(null);
+        return;
+      }
+      setMobileTocHeightPx(el.offsetHeight);
+    };
+
+    syncHeight();
+    const observer = new ResizeObserver(syncHeight);
+    observer.observe(el);
+    mobileTocQuery.addEventListener("change", syncHeight);
+    window.addEventListener("resize", syncHeight);
+    return () => {
+      observer.disconnect();
+      mobileTocQuery.removeEventListener("change", syncHeight);
+      window.removeEventListener("resize", syncHeight);
+    };
+  }, [tabs, isMobile]);
 
   // Effect for scroll-based tab activation using Intersection Observer
   useEffect(() => {
@@ -252,9 +295,24 @@ function HalachaPageContent({ initialTab }: HalachaPageProps) {
       </div>
 
       {/* Main Content Layout */}
-      <div className="flex flex-col md:flex-row">
-        {/* Tabs Navigation (responsive) */}
-        <div className="sticky top-0 z-10 bg-background py-2 md:static md:w-64 md:flex-shrink-0 md:bg-transparent md:py-0">
+      <div
+        className="flex flex-col md:flex-row"
+        style={
+          mobileTocHeightPx != null
+            ? ({
+                ["--halacha-mobile-toc-h"]: `${mobileTocHeightPx}px`,
+              } as CSSProperties)
+            : undefined
+        }
+      >
+        {/* Tabs Navigation (responsive).
+            Below md (and on mobile-landscape, which can be >= md width) stick under
+            the fixed mobile top bar via --mobile-topbar-h. mobile-landscape:!sticky
+            overrides md:static so landscape phones keep the offset. */}
+        <div
+          ref={tocStickyRef}
+          className={HALACHA_MOBILE_TOC_STICKY_CLASS}
+        >
           <div className="md:sticky md:top-6">
             {!isMobile && (
               <HalachaReadingProgress
@@ -268,11 +326,6 @@ function HalachaPageContent({ initialTab }: HalachaPageProps) {
                          flex flex-row flex-wrap gap-2
                          md:flex-col md:space-y-1 md:gap-0"
             >
-              {/* When this bar sticks to the top, the app's fixed mobile menu button (top-4,
-                  inline-start-4, 36px) covers the start of its first row. This spacer keeps
-                  that slot free in the first row only (w-7 + the gap = 36px), so the other
-                  rows keep their full width. */}
-              {isMobile && <span aria-hidden="true" className="w-7 shrink-0" />}
               {isMobile && (
                 <HalachaReadingProgress compact contentRef={scrollContainerRef} className="px-2" />
               )}
@@ -323,7 +376,7 @@ function HalachaPageContent({ initialTab }: HalachaPageProps) {
                 ref={(el) => {
                   sectionRefs.current[index] = el;
                 }}
-                className="scroll-mt-[155px]"
+                className={HALACHA_SECTION_SCROLL_MT_CLASS}
               >
                 {tab.component}
               </section>
