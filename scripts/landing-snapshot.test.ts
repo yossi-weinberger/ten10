@@ -1,8 +1,10 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { JSDOM } from "jsdom";
 import { describe, expect, it } from "vitest";
 import { features } from "../src/pages/landing/constants/features";
 import { faqs } from "../src/pages/landing/constants/faqs";
+import { GUIDES, LISTED_GUIDES } from "../src/lib/guides/registry";
 import {
   buildLandingJsonLd,
   escapeHtml,
@@ -12,6 +14,43 @@ import {
   serializeJsonLd,
   type LandingLocale,
 } from "../src/lib/seo/landingSnapshot";
+
+/** Strip a trailing slash from pathname (keep "/" for the site root). */
+const normalizeLocPath = (pathname: string): string =>
+  pathname.length > 1 && pathname.endsWith("/")
+    ? pathname.slice(0, -1)
+    : pathname;
+
+/**
+ * Parse sitemap.xml as XML and return every <loc> value.
+ * Throws when the document is not well-formed or the root is not urlset.
+ */
+const parseSitemapLocs = (xml: string): string[] => {
+  let dom: JSDOM;
+  try {
+    dom = new JSDOM(xml, {
+      contentType: "application/xml",
+      url: "https://ten10-app.com/",
+    });
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    throw new Error(`sitemap.xml is not well-formed XML: ${detail}`);
+  }
+  const { document } = dom.window;
+  const parseError = document.querySelector("parsererror");
+  if (parseError) {
+    throw new Error(
+      `sitemap.xml is not well-formed XML: ${parseError.textContent ?? ""}`,
+    );
+  }
+  const root = document.documentElement;
+  if (!root || root.localName !== "urlset") {
+    throw new Error("sitemap.xml root element must be <urlset>");
+  }
+  return [...document.getElementsByTagName("loc")].map(
+    (node) => node.textContent?.trim() ?? "",
+  );
+};
 
 const readText = (relative: string) =>
   readFileSync(resolve(process.cwd(), relative), "utf8");
@@ -154,12 +193,64 @@ describe("static crawler files", () => {
   });
 
   it("sitemap lists only routes that robots.txt does not disallow", () => {
-    const locs = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
+    const locs = parseSitemapLocs(sitemap);
     expect(locs).toContain("https://ten10-app.com/landing");
     const disallowed = [...robots.matchAll(/^Disallow: (.*)$/gm)].map((m) => m[1]);
     for (const loc of locs) {
       const route = new URL(loc).pathname;
       expect(disallowed.some((rule) => route.startsWith(rule))).toBe(false);
+    }
+  });
+
+  it("sitemap.xml is well-formed XML with a urlset root and absolute https loc URLs", () => {
+    expect(sitemap.trimStart()).toMatch(
+      /^<\?xml\s+version="1\.0"\s+encoding="UTF-8"\s*\?>/,
+    );
+    const locs = parseSitemapLocs(sitemap);
+    expect(locs.length).toBeGreaterThan(0);
+    for (const loc of locs) {
+      expect(loc).toMatch(/^https:\/\//);
+      expect(() => new URL(loc)).not.toThrow();
+      expect(new URL(loc).href).toBe(loc);
+    }
+  });
+
+  it("sitemap has no duplicate loc entries (exact or trailing-slash variants)", () => {
+    const locs = parseSitemapLocs(sitemap);
+    expect(new Set(locs).size).toBe(locs.length);
+
+    const normalized = locs.map((loc) => {
+      const url = new URL(loc);
+      url.pathname = normalizeLocPath(url.pathname);
+      return url.href;
+    });
+    expect(new Set(normalized).size).toBe(normalized.length);
+  });
+
+  it("sitemap excludes every hidden guide, with and without a trailing slash", () => {
+    const locs = parseSitemapLocs(sitemap);
+    const hidden = GUIDES.filter((guide) => guide.hidden);
+    expect(hidden.map((guide) => guide.slug)).toContain("privacy");
+    for (const guide of hidden) {
+      const base = `https://ten10-app.com/about/guides/${guide.slug}`;
+      expect(locs).not.toContain(base);
+      expect(locs).not.toContain(`${base}/`);
+    }
+  });
+
+  it("every /about/guides/<slug> loc maps to an active listed guide", () => {
+    const locs = parseSitemapLocs(sitemap);
+    const activeSlugs = new Set(LISTED_GUIDES.map((guide) => guide.slug));
+    const guideSlugPath = /^\/about\/guides\/([^/]+)\/?$/;
+    for (const loc of locs) {
+      const pathname = new URL(loc).pathname;
+      const match = guideSlugPath.exec(pathname);
+      if (!match) continue;
+      const slug = match[1];
+      expect(
+        activeSlugs.has(slug),
+        `unexpected or hidden guide URL in sitemap: ${loc}`,
+      ).toBe(true);
     }
   });
 });
