@@ -1649,7 +1649,7 @@ describe("TransactionCardList", () => {
       expect(markup).not.toContain("ring-2 ring-primary ring-offset-2");
     });
 
-    it("unselected card in selection mode shows empty muted selection circle", () => {
+    it("unselected card in selection mode shows empty muted selection marker", () => {
       const selectedIds = new Set<string>(["1"]);
 
       const markup = renderToStaticMarkup(
@@ -1669,7 +1669,9 @@ describe("TransactionCardList", () => {
       );
 
       expect(markup).toContain('data-selected="false"');
-      expect(markup).toContain("border-2 border-muted-foreground/80");
+      expect(markup).toContain("size-[22px]");
+      expect(markup).toContain("rounded-sm");
+      expect(markup).toContain("border border-muted-foreground/80");
     });
 
     it("shows BulkActionsToolbar when items are selected", () => {

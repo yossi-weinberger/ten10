@@ -730,7 +730,9 @@ describe("RecurringCardList", () => {
     expect(markup).toContain('data-testid="mobile-selection-circle"');
     expect(markup).toContain('data-selected="true"');
     expect(markup).toContain('data-selected="false"');
-    expect(markup).toContain("border-2 border-muted-foreground/80");
+    expect(markup).toContain("size-[22px]");
+    expect(markup).toContain("rounded-sm");
+    expect(markup).toContain("border border-muted-foreground/80");
     expect(markup).not.toContain("ring-2 ring-primary ring-offset-2");
   });
 

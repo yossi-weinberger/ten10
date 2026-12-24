@@ -34,9 +34,18 @@ const AMOUNT_PANEL_CLASS =
 
 const ICON_CHIP_CLASS = "size-6 shrink-0 rounded-full grid place-items-center";
 
+/**
+ * Mobile multi-select marker (22px). Corner radius + stroke weight match
+ * `src/components/ui/checkbox.tsx` (`rounded-sm`, `border`) so the marker
+ * aligns with desktop table checkboxes. Color stays muted-foreground/80
+ * (measured ≥3:1 non-text).
+ */
+const SELECTION_MARKER_CLASS =
+  "size-[22px] shrink-0 rounded-sm grid place-items-center";
+
 type TypeIconChipProps = {
   type: TransactionType;
-  /** When true, replace the type icon with a 24px selection circle. */
+  /** When true, replace the type icon with a 22px selection marker. */
   selectionMode?: boolean;
   selected?: boolean;
 };
@@ -50,11 +59,12 @@ export function TypeIconChip({
     return (
       <div
         className={cn(
-          ICON_CHIP_CLASS,
+          SELECTION_MARKER_CLASS,
           selected
             ? "bg-primary text-primary-foreground"
             // /40 fails WCAG non-text 3:1 on white; /80 is the lightest common step that passes.
-            : "border-2 border-muted-foreground/80 bg-transparent",
+            // Stroke weight matches shadcn Checkbox (`border`, 1px) rather than border-2.
+            : "border border-muted-foreground/80 bg-transparent",
         )}
         data-testid="mobile-selection-circle"
         data-selected={selected ? "true" : "false"}
