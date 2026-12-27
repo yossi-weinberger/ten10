@@ -1,10 +1,12 @@
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, Download } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { BrandDone } from "@/components/brand/BrandDone";
 import type { ImportResult } from "@/lib/import/import-session.types";
 import { useNavigate } from "@tanstack/react-router";
+import { saveOrDownloadExportedFile } from "@/lib/utils/save-export-file";
 
 interface ImportResultStepProps {
   result: ImportResult;
@@ -20,7 +22,7 @@ export function ImportResultStep({
 
   const hasErrors = result.errors.length > 0;
 
-  const handleDownloadErrors = () => {
+  const handleDownloadErrors = async () => {
     const content = result.errors
       .map((error) =>
         [
@@ -30,15 +32,20 @@ export function ImportResultStep({
         ].filter(Boolean).join(" ")
       )
       .join("\n");
-    const blob = new Blob([content], { type: "text/plain;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "import-errors.txt";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    const bytes = new TextEncoder().encode(content);
+
+    try {
+      await saveOrDownloadExportedFile({
+        bytes,
+        defaultFilename: "import-errors.txt",
+        filters: [{ name: "Text", extensions: ["txt"] }],
+        mimeType: "text/plain;charset=utf-8",
+      });
+    } catch (error) {
+      // User cancellation returns false (no throw). Surface real write/download failures.
+      console.error("Failed to download import error report:", error);
+      toast.error(t("result.errorReportSaveError"));
+    }
   };
 
   return (

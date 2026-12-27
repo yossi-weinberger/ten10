@@ -56,6 +56,8 @@ export {
   downloadAndInstallUpdate,
   getVersionInfo,
   isDesktopPlatform,
+  UpdateRelaunchRequiredError,
+  isUpdateRelaunchRequiredError,
 } from "./updater.service";
 export type { AppVersion, UpdateInfo } from "./updater.service";
 

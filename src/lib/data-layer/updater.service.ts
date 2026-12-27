@@ -22,6 +22,30 @@ export interface UpdateInfo {
 }
 
 /**
+ * Thrown when the update package was installed successfully but the app could
+ * not relaunch (macOS/Linux). Callers should tell the user to quit and reopen.
+ */
+export class UpdateRelaunchRequiredError extends Error {
+  readonly name = "UpdateRelaunchRequiredError";
+
+  constructor(cause?: unknown) {
+    const detail =
+      cause instanceof Error ? cause.message : cause ? String(cause) : undefined;
+    super(
+      detail
+        ? `Update installed but relaunch failed: ${detail}`
+        : "Update installed but relaunch failed",
+    );
+  }
+}
+
+export function isUpdateRelaunchRequiredError(
+  error: unknown,
+): error is UpdateRelaunchRequiredError {
+  return error instanceof UpdateRelaunchRequiredError;
+}
+
+/**
  * Get the current application version
  *
  * @returns Promise<string> - Current app version (e.g., "0.2.9")
@@ -130,10 +154,31 @@ export async function downloadAndInstallUpdate(): Promise<void> {
       }
     });
 
+    // Windows: downloadAndInstall exits after launching the installer (which
+    // restarts the app). macOS/Linux install in place and need an explicit relaunch.
+    const { platform } = await import("@tauri-apps/plugin-os");
+    const os = await platform();
+    if (os === "macos" || os === "linux") {
+      console.log(
+        "Update installed successfully. Relaunching to apply the new version."
+      );
+      try {
+        const { relaunch } = await import("@tauri-apps/plugin-process");
+        await relaunch();
+      } catch (relaunchError) {
+        console.error("Failed to relaunch after update:", relaunchError);
+        throw new UpdateRelaunchRequiredError(relaunchError);
+      }
+      return;
+    }
+
     console.log(
       "Update installed successfully. App will restart automatically."
     );
   } catch (error) {
+    if (isUpdateRelaunchRequiredError(error)) {
+      throw error;
+    }
     console.error("Failed to install update:", error);
     throw new Error(
       `Update installation failed: ${

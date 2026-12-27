@@ -293,6 +293,7 @@
     "skipped_many": "{{count}} שורות לא נבחרו",
     "skipped_other": "{{count}} שורות לא נבחרו",
     "errorReport": "הורד דוח שגיאות",
+    "errorReportSaveError": "שמירת דוח השגיאות נכשלה",
     "viewTransactions": "צפה בתנועות",
     "importAnother": "ייבוא קובץ נוסף",
     "noRowsImported": "לא יובאו תנועות."
