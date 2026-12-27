@@ -8,6 +8,7 @@ const downloadAndInstallUpdate = vi.hoisted(() => vi.fn());
 const toastInfo = vi.hoisted(() => vi.fn());
 const toastLoading = vi.hoisted(() => vi.fn());
 const toastSuccess = vi.hoisted(() => vi.fn());
+const toastWarning = vi.hoisted(() => vi.fn());
 const toastError = vi.hoisted(() => vi.fn());
 const loggerLog = vi.hoisted(() => vi.fn());
 const loggerError = vi.hoisted(() => vi.fn());
@@ -18,16 +19,23 @@ const translate = vi.hoisted(() =>
   ),
 );
 
-vi.mock("@/lib/data-layer/updater.service", () => ({
-  checkForUpdates,
-  downloadAndInstallUpdate,
-}));
+vi.mock("@/lib/data-layer/updater.service", async () => {
+  const actual = await vi.importActual<
+    typeof import("@/lib/data-layer/updater.service")
+  >("@/lib/data-layer/updater.service");
+  return {
+    ...actual,
+    checkForUpdates,
+    downloadAndInstallUpdate,
+  };
+});
 
 vi.mock("sonner", () => ({
   toast: {
     info: toastInfo,
     loading: toastLoading,
     success: toastSuccess,
+    warning: toastWarning,
     error: toastError,
   },
 }));
@@ -47,6 +55,7 @@ vi.mock("@/lib/logger", () => ({
   },
 }));
 
+import { UpdateRelaunchRequiredError } from "@/lib/data-layer/updater.service";
 import { useDesktopUpdateCheck } from "./useDesktopUpdateCheck";
 
 describe("useDesktopUpdateCheck", () => {
@@ -56,6 +65,7 @@ describe("useDesktopUpdateCheck", () => {
     toastInfo.mockReset();
     toastLoading.mockReset();
     toastSuccess.mockReset();
+    toastWarning.mockReset();
     toastError.mockReset();
     loggerLog.mockReset();
     loggerError.mockReset();
@@ -213,6 +223,41 @@ describe("useDesktopUpdateCheck", () => {
     expect(toastError).toHaveBeenCalledWith("versionInfo.installError", {
       id: "toast-loading-id",
     });
+    expect(toastWarning).not.toHaveBeenCalled();
+    expect(toastSuccess).not.toHaveBeenCalled();
+  });
+
+  it("asks the user to reopen manually when relaunch fails after install", async () => {
+    checkForUpdates.mockResolvedValue({
+      version: "0.9.3",
+      date: "2026-06-03T12:00:00.000Z",
+    });
+    downloadAndInstallUpdate.mockRejectedValue(
+      new UpdateRelaunchRequiredError(new Error("relaunch denied")),
+    );
+
+    renderHook(() => useDesktopUpdateCheck("desktop", true));
+    await waitFor(() => expect(toastInfo).toHaveBeenCalledTimes(1));
+
+    const toastArgs = toastInfo.mock.calls[0]?.[1] as {
+      action: { onClick: () => void };
+    };
+
+    await act(async () => {
+      toastArgs.action.onClick();
+      await Promise.resolve();
+    });
+
+    await waitFor(() =>
+      expect(loggerError).toHaveBeenCalledWith(
+        "Update installed but relaunch failed from toast:",
+        expect.any(UpdateRelaunchRequiredError),
+      ),
+    );
+    expect(toastWarning).toHaveBeenCalledWith("versionInfo.relaunchRequired", {
+      id: "toast-loading-id",
+    });
+    expect(toastError).not.toHaveBeenCalled();
     expect(toastSuccess).not.toHaveBeenCalled();
   });
 

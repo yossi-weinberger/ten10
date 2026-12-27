@@ -29,6 +29,8 @@ import {
   getCurrentVersion,
   getVersionInfo,
   isDesktopPlatform,
+  isUpdateRelaunchRequiredError,
+  UpdateRelaunchRequiredError,
 } from "./updater.service";
 
 function enableDesktop(): void {
@@ -249,7 +251,7 @@ describe("updater.service", () => {
       expect(relaunch).not.toHaveBeenCalled();
     });
 
-    it("wraps relaunch failures after a successful macOS install", async () => {
+    it("throws UpdateRelaunchRequiredError when macOS relaunch fails after install", async () => {
       enableDesktop();
       platform.mockResolvedValue("macos");
       relaunch.mockRejectedValue(new Error("relaunch denied"));
@@ -259,9 +261,16 @@ describe("updater.service", () => {
         downloadAndInstall: vi.fn().mockResolvedValue(undefined),
       });
 
-      await expect(downloadAndInstallUpdate()).rejects.toThrow(
-        "Update installation failed: relaunch denied",
+      const error = await downloadAndInstallUpdate().then(
+        () => {
+          throw new Error("expected UpdateRelaunchRequiredError");
+        },
+        (rejected: unknown) => rejected,
       );
+
+      expect(error).toBeInstanceOf(UpdateRelaunchRequiredError);
+      expect(isUpdateRelaunchRequiredError(error)).toBe(true);
+      expect((error as Error).message).toContain("relaunch denied");
     });
 
     it("wraps install failures", async () => {
@@ -276,6 +285,14 @@ describe("updater.service", () => {
         "Update installation failed: signature invalid",
       );
       expect(relaunch).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("UpdateRelaunchRequiredError", () => {
+    it("is detected by the type guard", () => {
+      const error = new UpdateRelaunchRequiredError(new Error("denied"));
+      expect(isUpdateRelaunchRequiredError(error)).toBe(true);
+      expect(isUpdateRelaunchRequiredError(new Error("denied"))).toBe(false);
     });
   });
 

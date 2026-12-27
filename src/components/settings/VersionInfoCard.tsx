@@ -31,6 +31,7 @@ import {
   getCurrentVersion,
   checkForUpdates,
   downloadAndInstallUpdate,
+  isUpdateRelaunchRequiredError,
   type UpdateInfo,
 } from "@/lib/data-layer/updater.service";
 import { toast } from "sonner";
@@ -150,8 +151,15 @@ export function VersionInfoCard() {
       // App will restart automatically after successful install
       toast.success(t("versionInfo.installSuccess"));
     } catch (err) {
-      console.error("Failed to install update:", err);
       setIsInstalling(false);
+      if (isUpdateRelaunchRequiredError(err)) {
+        console.error("Update installed but relaunch failed:", err);
+        const relaunchMessage = t("versionInfo.relaunchRequired");
+        setError(relaunchMessage);
+        toast.warning(relaunchMessage);
+        return;
+      }
+      console.error("Failed to install update:", err);
       const errorMessage = err instanceof Error ? err.message : "Unknown error";
       setError(errorMessage);
       toast.error(t("versionInfo.installError"));

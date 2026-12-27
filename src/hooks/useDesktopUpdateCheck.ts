@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import {
   checkForUpdates,
   downloadAndInstallUpdate,
+  isUpdateRelaunchRequiredError,
 } from "@/lib/data-layer/updater.service";
 import { logger } from "@/lib/logger";
 import type { Platform } from "@/contexts/PlatformContext";
@@ -75,6 +76,19 @@ export function useDesktopUpdateCheck(
                     );
                   })
                   .catch((error) => {
+                    if (isUpdateRelaunchRequiredError(error)) {
+                      logger.error(
+                        "Update installed but relaunch failed from toast:",
+                        error,
+                      );
+                      toast.warning(
+                        tRef.current("versionInfo.relaunchRequired", {
+                          ns: "settings",
+                        }),
+                        { id: toastId },
+                      );
+                      return;
+                    }
                     logger.error("Failed to install update from toast:", error);
                     toast.error(
                       tRef.current("versionInfo.installError", {

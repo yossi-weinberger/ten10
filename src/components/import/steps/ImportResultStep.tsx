@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, Download } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { BrandDone } from "@/components/brand/BrandDone";
@@ -41,8 +42,9 @@ export function ImportResultStep({
         mimeType: "text/plain;charset=utf-8",
       });
     } catch (error) {
-      // User cancellation returns false (no throw). Log real write/download failures.
+      // User cancellation returns false (no throw). Surface real write/download failures.
       console.error("Failed to download import error report:", error);
+      toast.error(t("result.errorReportSaveError"));
     }
   };
 

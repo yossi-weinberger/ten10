@@ -7,6 +7,7 @@ import type { ImportResult } from "@/lib/import/import-session.types";
 import { ImportResultStep } from "./ImportResultStep";
 
 const saveOrDownloadExportedFile = vi.hoisted(() => vi.fn());
+const toastError = vi.hoisted(() => vi.fn());
 
 vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => vi.fn(),
@@ -14,6 +15,12 @@ vi.mock("@tanstack/react-router", () => ({
 
 vi.mock("@/lib/utils/save-export-file", () => ({
   saveOrDownloadExportedFile,
+}));
+
+vi.mock("sonner", () => ({
+  toast: {
+    error: toastError,
+  },
 }));
 
 vi.mock("react-i18next", () => ({
@@ -38,6 +45,7 @@ describe("ImportResultStep error-report download", () => {
   beforeEach(() => {
     saveOrDownloadExportedFile.mockReset();
     saveOrDownloadExportedFile.mockResolvedValue(true);
+    toastError.mockReset();
     vi.spyOn(console, "error").mockImplementation(() => undefined);
   });
 
@@ -78,9 +86,10 @@ describe("ImportResultStep error-report download", () => {
     expect(new TextDecoder().decode(call.bytes)).toBe(
       "code=save_batch_failed row=2 detail=bad date\ncode=save_desktop_failed row=3 detail=empty amount",
     );
+    expect(toastError).not.toHaveBeenCalled();
   });
 
-  it("treats desktop save-dialog cancellation as a no-op", async () => {
+  it("treats desktop save-dialog cancellation as a silent no-op", async () => {
     saveOrDownloadExportedFile.mockResolvedValue(false);
     const user = userEvent.setup();
     render(
@@ -96,9 +105,10 @@ describe("ImportResultStep error-report download", () => {
 
     expect(saveOrDownloadExportedFile).toHaveBeenCalledTimes(1);
     expect(console.error).not.toHaveBeenCalled();
+    expect(toastError).not.toHaveBeenCalled();
   });
 
-  it("logs write failures without crashing the result UI", async () => {
+  it("shows a toast and logs write failures without crashing the result UI", async () => {
     saveOrDownloadExportedFile.mockRejectedValue(new Error("disk full"));
     const user = userEvent.setup();
     render(
@@ -116,6 +126,7 @@ describe("ImportResultStep error-report download", () => {
       "Failed to download import error report:",
       expect.any(Error),
     );
+    expect(toastError).toHaveBeenCalledWith("result.errorReportSaveError");
     expect(
       screen.getByRole("button", { name: "result.errorReport" }),
     ).toBeInTheDocument();
