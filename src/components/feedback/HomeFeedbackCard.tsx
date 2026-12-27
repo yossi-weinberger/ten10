@@ -179,8 +179,11 @@ export function HomeFeedbackCard({
           "transition-all duration-300",
           "justify-start px-3 gap-0 items-center",
           "[&_svg]:size-5",
+          // Use text-foreground (not accent-foreground): accent-foreground is near-black
+          // for solid gold fills, so it disappears on the translucent accent tint in dark mode.
+          // Override ghost hover:text-accent-foreground for the same reason.
           highlight
-            ? "bg-accent/15 text-accent-foreground ring-1 ring-inset ring-accent/40 hover:bg-accent/25"
+            ? "bg-accent/15 text-foreground ring-1 ring-inset ring-accent/40 hover:bg-accent/25 hover:text-foreground"
             : "text-foreground"
         )}
         onClick={() => handleOpenChange(true)}
