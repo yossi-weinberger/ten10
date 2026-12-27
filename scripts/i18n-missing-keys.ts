@@ -1,5 +1,6 @@
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { listSourceFiles } from "./list-source-files";
 
 /**
  * Literal t("...") keys must exist in both public/locales/he and
@@ -95,23 +96,11 @@ export function findMissingKeys(source: string, trees: LocaleTrees): MissingKey[
   return missing;
 }
 
-function listSourceFiles(directory: string, out: string[] = []): string[] {
-  for (const entry of readdirSync(directory)) {
-    const path = join(directory, entry);
-    if (statSync(path).isDirectory()) {
-      if (entry !== "__fixtures__") listSourceFiles(path, out);
-    } else if (/\.(ts|tsx)$/.test(entry) && !entry.includes(".test.")) {
-      out.push(path.replaceAll("\\", "/"));
-    }
-  }
-  return out;
-}
-
 /** Missing literal keys per file under `root` (files with none are omitted). */
 export function auditMissingKeys(root = "src", localesRoot = "public/locales"): Record<string, MissingKey[]> {
   const trees = loadLocaleTrees(localesRoot);
   const result: Record<string, MissingKey[]> = {};
-  for (const file of listSourceFiles(root).sort()) {
+  for (const file of listSourceFiles(root, { skipDirectories: ["__fixtures__"] }).sort()) {
     if (!existsSync(file)) continue;
     const missing = findMissingKeys(readFileSync(file, "utf8"), trees);
     if (missing.length > 0) result[file] = missing;

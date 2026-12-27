@@ -35,8 +35,8 @@ use commands::recurring_transaction_commands::{
     add_recurring_transaction_handler, bulk_delete_recurring_transactions_handler,
     bulk_update_recurring_transactions_handler, delete_recurring_transaction_handler,
     get_due_recurring_transactions_handler, get_recurring_transaction_by_id_handler,
-    recurring_occurrence_exists_handler,
-    get_recurring_transactions_handler, update_recurring_transaction_handler,
+    get_recurring_transactions_handler, save_recurring_occurrence_handler,
+    update_recurring_transaction_handler,
 };
 use commands::transaction_commands::{
     add_transaction, bulk_delete_transactions_handler, bulk_update_transactions_handler,
@@ -62,6 +62,7 @@ fn main() {
             None,
         ))
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         // commands
         .invoke_handler(tauri::generate_handler![
@@ -93,7 +94,7 @@ fn main() {
             get_distinct_payment_methods,
             get_desktop_period_financial_summary,
             get_due_recurring_transactions_handler,
-            recurring_occurrence_exists_handler,
+            save_recurring_occurrence_handler,
             add_recurring_transaction_handler,
             get_recurring_transactions_handler,
             update_recurring_transaction_handler,

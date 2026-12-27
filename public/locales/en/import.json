@@ -262,6 +262,7 @@
     "skipped_one": "1 row was not selected",
     "skipped_other": "{{count}} rows were not selected",
     "errorReport": "Download Error Report",
+    "errorReportSaveError": "Failed to save the error report",
     "viewTransactions": "View Transactions",
     "importAnother": "Import Another File",
     "noRowsImported": "No transactions were imported."

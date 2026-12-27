@@ -84,7 +84,7 @@ export function NotificationSettingsCard({
               variant="outline"
               className="ml-auto text-amber-600 border-amber-600 dark:text-amber-500 dark:border-amber-500"
             >
-              {t("notifications.comingSoon")}
+              {t("financial.comingSoon")}
             </Badge>
           )}
         </div>

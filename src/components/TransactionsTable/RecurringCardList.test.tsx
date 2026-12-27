@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { MobileSortPicker } from "@/components/MobileSortPicker";
 import { formatDisplayDate } from "@/lib/calendar/display-date";
@@ -699,6 +700,40 @@ describe("RecurringCardList", () => {
 
     fireEvent.click(cardTitled("Rent"));
     expect(screen.getByRole("region", { name: "bulk-region" })).toHaveTextContent("count:1");
+  });
+
+  it("selected card uses inset ring, tint, and selection circle", () => {
+    const markup = renderToStaticMarkup(
+      <RecurringCardList
+        recurring={[
+          recurringRow({ id: "rent", description: "Rent" }),
+          recurringRow({ id: "net", description: "Internet" }),
+        ]}
+        selectedIds={new Set(["rent"])}
+        onToggleSelected={vi.fn()}
+        onClearSelection={vi.fn()}
+        selectedCountLabel="count:1"
+        editLabel="edit-bulk"
+        deleteLabel="delete-bulk"
+        clearLabel="clear-bulk"
+        bulkToolbarAriaLabel="bulk-region"
+        onSelectionEdit={vi.fn()}
+        onSelectionDelete={vi.fn()}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    );
+
+    expect(markup).toContain('data-testid="mobile-selection-ring"');
+    expect(markup).toContain("ring-2 ring-inset ring-primary");
+    expect(markup).not.toContain('data-testid="mobile-selection-tint"');
+    expect(markup).toContain('data-testid="mobile-selection-circle"');
+    expect(markup).toContain('data-selected="true"');
+    expect(markup).toContain('data-selected="false"');
+    expect(markup).toContain("size-[22px]");
+    expect(markup).toContain("rounded-sm");
+    expect(markup).toContain("border border-muted-foreground/80");
+    expect(markup).not.toContain("ring-2 ring-primary ring-offset-2");
   });
 
   it("disables edit for a completed row on the swipe action and in the drawer", async () => {

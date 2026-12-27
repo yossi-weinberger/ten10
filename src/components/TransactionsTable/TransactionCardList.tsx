@@ -284,6 +284,7 @@ const TransactionCard = memo(function TransactionCard({
       openId={swipeOpenId}
       onSwipeOpen={onSwipeOpen}
       onSwipeClose={onSwipeClose}
+      insetSelectionChrome
       actions={[
         {
           icon: <Edit3 className="h-5 w-5" />,
@@ -299,7 +300,11 @@ const TransactionCard = memo(function TransactionCard({
         },
       ]}
     >
-      <TypeIconChip type={transaction.type} />
+      <TypeIconChip
+        type={transaction.type}
+        selectionMode={inSelectionMode}
+        selected={isSelected}
+      />
       <div className="flex-1 min-w-0 overflow-hidden">
         {isSpecialType(transaction.type) ? (
           <div

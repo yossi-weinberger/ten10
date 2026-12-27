@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Check } from "lucide-react";
 import {
   TYPE_CHIP,
   TYPE_ICON,
@@ -33,7 +34,47 @@ const AMOUNT_PANEL_CLASS =
 
 const ICON_CHIP_CLASS = "size-6 shrink-0 rounded-full grid place-items-center";
 
-export function TypeIconChip({ type }: { type: TransactionType }) {
+/**
+ * Mobile multi-select marker (22px). Corner radius + stroke weight match
+ * `src/components/ui/checkbox.tsx` (`rounded-sm`, `border`) so the marker
+ * aligns with desktop table checkboxes. Color stays muted-foreground/80
+ * (measured ≥3:1 non-text).
+ */
+const SELECTION_MARKER_CLASS =
+  "size-[22px] shrink-0 rounded-sm grid place-items-center";
+
+type TypeIconChipProps = {
+  type: TransactionType;
+  /** When true, replace the type icon with a 22px selection marker. */
+  selectionMode?: boolean;
+  selected?: boolean;
+};
+
+export function TypeIconChip({
+  type,
+  selectionMode = false,
+  selected = false,
+}: TypeIconChipProps) {
+  if (selectionMode) {
+    return (
+      <div
+        className={cn(
+          SELECTION_MARKER_CLASS,
+          selected
+            ? "bg-primary text-primary-foreground"
+            // /40 fails WCAG non-text 3:1 on white; /80 is the lightest common step that passes.
+            // Stroke weight matches shadcn Checkbox (`border`, 1px) rather than border-2.
+            : "border border-muted-foreground/80 bg-transparent",
+        )}
+        data-testid="mobile-selection-circle"
+        data-selected={selected ? "true" : "false"}
+        aria-hidden="true"
+      >
+        {selected ? <Check className="size-3.5 text-primary-foreground" strokeWidth={3} /> : null}
+      </div>
+    );
+  }
+
   const Icon = TYPE_ICON[type];
   return (
     <div className={cn(ICON_CHIP_CLASS, TYPE_CHIP[type])}>

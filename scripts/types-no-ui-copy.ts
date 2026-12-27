@@ -1,5 +1,6 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { readFileSync } from "node:fs";
+import { relative } from "node:path";
+import { listSourceFiles } from "./list-source-files";
 
 const HEBREW_RE = /[\u0590-\u05FF]/;
 const LABELS_EXPORT_RE =
@@ -11,18 +12,6 @@ export type TypesUiCopyIssue = {
   detail: string;
   message: string;
 };
-
-function listTypeScriptFiles(directory: string, out: string[] = []): string[] {
-  for (const entry of readdirSync(directory)) {
-    const path = join(directory, entry);
-    if (statSync(path).isDirectory()) {
-      listTypeScriptFiles(path, out);
-    } else if (/\.(ts|tsx)$/.test(entry) && !entry.includes(".test.")) {
-      out.push(path);
-    }
-  }
-  return out;
-}
 
 /**
  * UI copy in `src/types` is a trap: agents copy Hebrew (or English) label maps
@@ -70,10 +59,10 @@ export function findTypesUiCopyIssues(
 }
 
 export function auditTypesDirectory(typesRoot = "src/types"): TypesUiCopyIssue[] {
-  return listTypeScriptFiles(typesRoot).flatMap((filePath) =>
+  return listSourceFiles(typesRoot).flatMap((filePath) =>
     findTypesUiCopyIssues(
       readFileSync(filePath, "utf8"),
-      relative(".", filePath),
+      relative(".", filePath).replaceAll("\\", "/"),
     ),
   );
 }

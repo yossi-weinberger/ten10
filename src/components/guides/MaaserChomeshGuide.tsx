@@ -7,8 +7,8 @@ import {
   BASE_TYPE_TEXT,
 } from "@/components/forms/transaction-form-parts/transaction-type-visuals";
 import { accumulateTitheBalance } from "@/lib/analytics/maaser-year-summary";
-import { formatCurrency } from "@/lib/utils/currency";
 import { cn } from "@/lib/utils";
+import { formatGuideMoney, formatGuideNumber } from "./guide-format";
 
 const T = "articles.maaser-vs-chomesh.sim";
 
@@ -27,12 +27,6 @@ export function MaaserChomeshGuide() {
     accumulateTitheBalance([
       { date: "", type: "income", amount, is_chomesh: chomesh },
     ]);
-  const money = (value: number) => formatCurrency(value, "ILS", i18n.language);
-  const number = (value: number) =>
-    new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 }).format(
-      value,
-    );
-
   return (
     <div
       className={cn(
@@ -84,13 +78,15 @@ export function MaaserChomeshGuide() {
         >
           <bdi dir="ltr">
             {total_balance > 0 ? "+" : ""}
-            {number(total_balance)}
+            {formatGuideNumber(total_balance, i18n.language)}
           </bdi>{" "}
           ₪
         </p>
         <p className="mt-2 font-medium" aria-live="polite" aria-atomic="true">
           {total_balance > 0
-            ? t(`${T}.up`, { amount: money(total_balance) })
+            ? t(`${T}.up`, {
+                amount: formatGuideMoney(total_balance, i18n.language),
+              })
             : t(`${T}.same`)}
         </p>
       </div>
@@ -110,13 +106,13 @@ export function MaaserChomeshGuide() {
           <span>
             {t(`${T}.maaser`)}:{" "}
             <span className="font-semibold tabular-nums">
-              {money(maaser_balance)}
+              {formatGuideMoney(maaser_balance, i18n.language)}
             </span>
           </span>
           <span className={cn(!chomesh && "text-muted-foreground")}>
             {t(`${T}.extra`)}:{" "}
             <span className="font-semibold tabular-nums">
-              {money(chomesh_balance)}
+              {formatGuideMoney(chomesh_balance, i18n.language)}
             </span>
           </span>
         </div>

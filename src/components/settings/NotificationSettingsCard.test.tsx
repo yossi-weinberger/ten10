@@ -53,4 +53,23 @@ describe("NotificationSettingsCard", () => {
     expect(markup).toContain("notifications.day5");
     expect(markup).not.toContain("notifications.hebrewDay5");
   });
+
+  it("renders the shared financial.comingSoon badge when disabled", () => {
+    const markup = renderToStaticMarkup(
+      <NotificationSettingsCard
+        notificationSettings={{
+          notifications: false,
+          recurringDonations: false,
+          reminderEnabled: false,
+          reminderDayOfMonth: 1,
+          reminderCalendarType: "gregorian",
+        }}
+        updateSettings={vi.fn()}
+        disabled
+      />,
+    );
+
+    expect(markup).toContain("financial.comingSoon");
+    expect(markup).not.toContain("notifications.comingSoon");
+  });
 });

@@ -1,5 +1,8 @@
 import { useTranslation } from "react-i18next";
-import { applyLandingJsonLd } from "@/lib/seo/landingJsonLdClient";
+import {
+  applyLandingCanonical,
+  applyLandingJsonLd,
+} from "@/lib/seo/landingJsonLdClient";
 import { useEffect, useState, useRef } from "react";
 import { useReducedMotion } from "framer-motion";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -186,6 +189,12 @@ const LandingPage: React.FC = () => {
     // (src/lib/seo/landingSnapshot.ts), so JS and non-JS crawlers see identical JSON-LD.
     return applyLandingJsonLd(document);
   }, [t]);
+
+  // Canonical is independent of language / [t]: a he<->en switch re-runs the SEO effect
+  // above, and must not drop the /landing canonical while the page stays mounted.
+  useEffect(() => {
+    return applyLandingCanonical(document);
+  }, []);
 
   // Google Analytics — load once on mount
   useEffect(() => {

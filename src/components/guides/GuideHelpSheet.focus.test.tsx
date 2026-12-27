@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OpeningBalanceModal } from "@/components/settings/OpeningBalanceModal";
 import { PlatformProvider } from "@/contexts/PlatformContext";
+import { stubMatchMedia } from "./guide-help-match-media";
 
 vi.mock("react-i18next", () => ({
   initReactI18next: { type: "3rdParty", init: () => {} },
@@ -14,22 +15,6 @@ vi.mock("react-i18next", () => ({
     i18n: { language: "he", dir: () => "rtl" },
   }),
 }));
-
-function stubMatchMedia(desktop: boolean) {
-  vi.stubGlobal(
-    "matchMedia",
-    vi.fn((query: string) => ({
-      matches: desktop ? !query.includes("max-width: 767px") : false,
-      media: query,
-      onchange: null,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    }))
-  );
-}
 
 beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn();
@@ -57,7 +42,7 @@ const settle = (ms = 600) => new Promise((resolve) => setTimeout(resolve, ms));
 for (const desktop of [true, false]) {
   describe(`nested help sheet focus in OpeningBalanceModal (${desktop ? "desktop sheet" : "mobile drawer"})`, () => {
     async function openModalAndHelp(user: ReturnType<typeof userEvent.setup>) {
-      stubMatchMedia(desktop);
+      stubMatchMedia({ desktop });
       render(
         <PlatformProvider>
           <OpeningBalanceModal isOpen onClose={() => {}} />
