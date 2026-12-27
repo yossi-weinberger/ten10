@@ -24,6 +24,11 @@ jobs:
       contents: write
     strategy:
       fail-fast: false
+      # Serialize matrix OS jobs: tauri-apps/tauri-action@v1 with uploadUpdaterJson
+      # does a non-atomic read-modify-delete-upload of latest.json (and can race on
+      # initial GitHub Release creation). Parallel windows+macos jobs can drop
+      # platform entries or 404 on asset delete (tauri-action#1270, #914).
+      max-parallel: 1
       matrix:
         platform:
           - windows-latest
