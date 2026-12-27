@@ -19,6 +19,9 @@ jobs:
     if: false  # TODO: Re-enable when needed - temporarily disabled
     strategy:
       matrix:
+        # Stay Windows-scoped: `npm run tauri build` wraps scripts/tauri-build-all.cjs
+        # (NSIS + MSI + WebView2 offline). macOS release coverage lives in release.yml.
+        # If re-enabled for macos-latest later, use `npx tauri build` on that OS.
         platform: [windows-latest]
     runs-on: ${{ matrix.platform }}
 
