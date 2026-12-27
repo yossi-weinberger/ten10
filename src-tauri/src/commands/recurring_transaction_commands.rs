@@ -1,10 +1,11 @@
 // src-tauri/src/commands/recurring_transaction_commands.rs
 
-use crate::models::RecurringTransaction;
+use super::transaction_commands::insert_transaction_row;
+use crate::models::{RecurringTransaction, Transaction};
 use crate::DbState;
 use chrono::Local;
 use rusqlite::types::ToSql;
-use rusqlite::{params, Connection, Result as RusqliteResult};
+use rusqlite::{params, Connection, Result as RusqliteResult, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use tauri::State;
@@ -53,22 +54,99 @@ pub fn get_due_recurring_transactions_handler(
         .map_err(|e| format!("Failed to query due transactions: {}", e))
 }
 
-#[tauri::command]
-pub fn recurring_occurrence_exists_handler(
-    db_state: State<'_, DbState>,
-    source_recurring_id: String,
+fn recurring_occurrence_exists(
+    conn: &Connection,
+    source_recurring_id: &str,
     occurrence_number: i32,
-) -> std::result::Result<bool, String> {
-    let conn = db_state.0.lock().map_err(|e| e.to_string())?;
-    let count: i64 = conn
-        .query_row(
-            "SELECT COUNT(*) FROM transactions
-             WHERE source_recurring_id = ?1 AND occurrence_number = ?2",
-            params![source_recurring_id, occurrence_number],
-            |row| row.get(0),
+) -> RusqliteResult<bool> {
+    conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM transactions
+         WHERE source_recurring_id = ?1 AND occurrence_number = ?2)",
+        params![source_recurring_id, occurrence_number],
+        |row| row.get(0),
+    )
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum OccurrenceAction {
+    Insert(Box<Transaction>),
+    SkipMissingRate,
+}
+
+#[derive(Deserialize)]
+pub struct RecurringOccurrence {
+    id: String,
+    expected_updated_at: String,
+    due_date: String,
+    occurrence_number: i32,
+    next_due_date: String,
+    status: String,
+    action: OccurrenceAction,
+}
+
+// Some(version) continues catch-up; None means the caller's snapshot is stale.
+fn save_recurring_occurrence(
+    conn: &mut Connection,
+    occurrence: &RecurringOccurrence,
+) -> Result<Option<String>, String> {
+    if occurrence.next_due_date <= occurrence.due_date
+        || !matches!(occurrence.status.as_str(), "active" | "completed")
+    {
+        return Err("Invalid recurring occurrence progress".into());
+    }
+    if let OccurrenceAction::Insert(row) = &occurrence.action {
+        if row.source_recurring_id.as_deref() != Some(occurrence.id.as_str())
+            || row.occurrence_number != Some(occurrence.occurrence_number)
+            || row.date != occurrence.due_date
+        {
+            return Err("Transaction does not match recurring occurrence".into());
+        }
+    }
+
+    let tx = conn
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .map_err(|e| e.to_string())?;
+    let updated_at = Local::now().to_rfc3339();
+    // Claim this exact snapshot before inserting. A failed insert rolls back the claim.
+    let changed = tx
+        .execute(
+            "UPDATE recurring_transactions
+             SET execution_count = ?1, next_due_date = ?2, status = ?3, updated_at = ?4
+             WHERE id = ?5 AND status = 'active' AND execution_count + 1 = ?1
+               AND next_due_date = ?6 AND updated_at = ?7",
+            params![
+                occurrence.occurrence_number,
+                occurrence.next_due_date,
+                occurrence.status,
+                updated_at,
+                occurrence.id,
+                occurrence.due_date,
+                occurrence.expected_updated_at,
+            ],
         )
         .map_err(|e| e.to_string())?;
-    Ok(count > 0)
+    if changed == 0 {
+        return Ok(None);
+    }
+    if let OccurrenceAction::Insert(row) = &occurrence.action {
+        if !recurring_occurrence_exists(&tx, &occurrence.id, occurrence.occurrence_number)
+            .map_err(|e| e.to_string())?
+        {
+            insert_transaction_row(&tx, row).map_err(|e| e.to_string())?;
+        }
+    }
+    tx.commit().map_err(|e| e.to_string())?;
+    Ok(Some(updated_at))
+}
+
+#[tauri::command]
+pub fn save_recurring_occurrence_handler(
+    db_state: State<'_, DbState>,
+    occurrence: RecurringOccurrence,
+) -> Result<Option<String>, String> {
+    let mut conn = db_state.0.lock().map_err(|e| e.to_string())?;
+    save_recurring_occurrence(&mut conn, &occurrence)
 }
 
 /// Shared INSERT for `recurring_transactions` (used by handler and bulk import).
@@ -781,15 +859,18 @@ pub fn bulk_update_recurring_transactions_handler(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::commands::transaction_commands::insert_transaction_row;
-    use crate::models::Transaction;
     use rusqlite::Connection;
     use serde_json::json;
-    use std::sync::Mutex;
+    use std::sync::{Barrier, Mutex};
     use tauri::Manager;
 
     fn test_db() -> Connection {
         let conn = Connection::open_in_memory().expect("in-memory db");
+        seed_db(&conn);
+        conn
+    }
+
+    fn seed_db(conn: &Connection) {
         conn.execute_batch(
             "CREATE TABLE transactions (
                 id TEXT PRIMARY KEY, user_id TEXT, date TEXT NOT NULL, amount REAL NOT NULL,
@@ -842,7 +923,6 @@ mod tests {
                 ('t3', '2024-01-03', 25.0, 'ILS', 'expense', '2024-01-03', 'kept-t3', 'r3');",
         )
         .expect("schema and seed");
-        conn
     }
 
     fn mock_app() -> tauri::App<tauri::test::MockRuntime> {
@@ -1227,33 +1307,166 @@ mod tests {
 
     #[test]
     fn insert_transaction_row_persists_occurrence_number_for_duplicate_guard() {
-        let app = mock_app();
-        {
-            let db_state = app.state::<crate::DbState>();
-            let conn = db_state.0.lock().expect("db lock");
-            insert_transaction_row(
-                &conn,
-                &transaction_with_occurrence("tx-occ", "r1", Some(2)),
-            )
+        let conn = test_db();
+        insert_transaction_row(&conn, &transaction_with_occurrence("tx-occ", "r1", Some(2)))
             .expect("insert occurrence");
-            insert_transaction_row(&conn, &transaction_with_occurrence("tx-none", "r1", None))
-                .expect("insert without occurrence");
+        insert_transaction_row(&conn, &transaction_with_occurrence("tx-none", "r1", None))
+            .expect("insert without occurrence");
+        assert!(recurring_occurrence_exists(&conn, "r1", 2).unwrap());
+        assert!(!recurring_occurrence_exists(&conn, "r1", 3).unwrap());
+    }
+
+    fn occurrence(id: &str) -> RecurringOccurrence {
+        let mut row = transaction_with_occurrence(id, "r1", Some(1));
+        row.date = "2024-02-01".into();
+        serde_json::from_value(json!({
+            "id": "r1", "expected_updated_at": "2024-01-01",
+            "due_date": "2024-02-01", "occurrence_number": 1,
+            "next_due_date": "2024-03-01", "status": "active",
+            "action": { "insert": row }
+        }))
+        .unwrap()
+    }
+
+    fn progress(conn: &Connection) -> (i32, String, i32) {
+        conn.query_row(
+            "SELECT execution_count, next_due_date,
+                (SELECT COUNT(*) FROM transactions WHERE source_recurring_id = 'r1'
+                 AND occurrence_number = 1)
+             FROM recurring_transactions WHERE id = 'r1'",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn two_connections_commit_the_same_occurrence_only_once() {
+        let path = std::env::temp_dir().join(format!("ten10-{}.db", uuid::Uuid::new_v4()));
+        let mut first = Connection::open(&path).unwrap();
+        seed_db(&first);
+        let mut second = Connection::open(&path).unwrap();
+        let barrier = Barrier::new(2);
+        let save = |conn: &mut Connection, id: &str| {
+            let request = occurrence(id);
+            barrier.wait();
+            save_recurring_occurrence(conn, &request).unwrap()
+        };
+        let (a, b) = std::thread::scope(|scope| {
+            let worker = scope.spawn(|| save(&mut first, "first"));
+            let b = save(&mut second, "second");
+            (worker.join().unwrap(), b)
+        });
+        let result = progress(&first);
+        drop((first, second));
+        std::fs::remove_file(path).unwrap();
+        assert_ne!(a.is_some(), b.is_some());
+        assert_eq!(result, (1, "2024-03-01".into(), 1));
+    }
+
+    #[test]
+    fn insert_failure_rolls_back_progress_and_allows_retry() {
+        let mut conn = test_db();
+        let before = progress(&conn);
+        assert!(save_recurring_occurrence(&mut conn, &occurrence("t1")).is_err());
+        assert_eq!(progress(&conn), before);
+        let version = save_recurring_occurrence(&mut conn, &occurrence("retry")).unwrap();
+        assert!(version.is_some());
+        assert_eq!(progress(&conn), (1, "2024-03-01".into(), 1));
+    }
+
+    #[test]
+    fn existing_numbered_occurrence_advances_without_reinserting_or_editing_legacy_rows() {
+        let mut conn = test_db();
+        let mut existing = transaction_with_occurrence("previous", "r1", Some(1));
+        existing.date = "2024-02-01".into();
+        insert_transaction_row(&conn, &existing).unwrap();
+        save_recurring_occurrence(&mut conn, &occurrence("retry")).unwrap();
+        assert_eq!(progress(&conn), (1, "2024-03-01".into(), 1));
+        let rows: i32 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM transactions WHERE (id = 't1' AND occurrence_number IS NULL)
+                 OR (id = 'previous' AND occurrence_number = 1)",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(rows, 2);
+    }
+
+    #[test]
+    fn stale_occurrence_never_overwrites_a_changed_definition() {
+        for change in [
+            "status = 'paused'",
+            "execution_count = 2",
+            "next_due_date = '2024-02-20'",
+            "amount = 200, updated_at = '2024-01-02'",
+        ] {
+            let mut conn = test_db();
+            conn.execute(
+                &format!("UPDATE recurring_transactions SET {change} WHERE id = 'r1'"),
+                [],
+            )
+            .unwrap();
+            let before = progress(&conn);
+            assert_eq!(
+                save_recurring_occurrence(&mut conn, &occurrence("stale")).unwrap(),
+                None
+            );
+            assert_eq!(progress(&conn), before);
         }
+    }
 
-        let found = recurring_occurrence_exists_handler(
-            app.state::<crate::DbState>(),
-            "r1".to_string(),
-            2,
-        )
-        .expect("exists query");
-        assert!(found);
+    #[test]
+    fn explicit_missing_rate_skip_checks_version_and_does_not_insert() {
+        let mut conn = test_db();
+        let mut request = occurrence("unused");
+        request.action = serde_json::from_str("\"skip_missing_rate\"").unwrap();
+        assert!(save_recurring_occurrence(&mut conn, &request)
+            .unwrap()
+            .is_some());
+        assert_eq!(
+            save_recurring_occurrence(&mut conn, &request).unwrap(),
+            None
+        );
+        assert_eq!(progress(&conn), (1, "2024-03-01".into(), 0));
+    }
 
-        let other = recurring_occurrence_exists_handler(
-            app.state::<crate::DbState>(),
-            "r1".to_string(),
-            3,
-        )
-        .expect("missing occurrence query");
-        assert!(!other);
+    #[test]
+    fn catch_up_uses_committed_version_and_cannot_reopen_completed_definition() {
+        let app = mock_app();
+        let save = |request| save_recurring_occurrence_handler(app.state(), request).unwrap();
+        let version = save(occurrence("feb")).unwrap();
+        let last = RecurringOccurrence {
+            id: "r1".into(),
+            expected_updated_at: version,
+            due_date: "2024-03-01".into(),
+            occurrence_number: 2,
+            next_due_date: "2024-04-01".into(),
+            status: "completed".into(),
+            action: OccurrenceAction::Insert(Box::new(transaction_with_occurrence(
+                "mar",
+                "r1",
+                Some(2),
+            ))),
+        };
+        assert!(save(last).is_some());
+        assert_eq!(save(occurrence("late-feb")), None);
+        assert_eq!(
+            scalar_i64(
+                &app,
+                "SELECT COUNT(*) FROM transactions WHERE source_recurring_id = 'r1'
+                 AND occurrence_number IS NOT NULL"
+            ),
+            2
+        );
+        assert_eq!(
+            scalar_i64(
+                &app,
+                "SELECT execution_count FROM recurring_transactions
+                 WHERE id = 'r1' AND status = 'completed' AND next_due_date = '2024-04-01'"
+            ),
+            2
+        );
     }
 }

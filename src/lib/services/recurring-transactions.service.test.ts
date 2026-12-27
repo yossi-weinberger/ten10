@@ -5,7 +5,7 @@ const {
   mockGetPlatform,
   mockInvoke,
   mockFetchExchangeRate,
-  mockAddTransaction,
+  mockRefresh,
   mockGetCurrentLocalDate,
   mockAdvanceRecurringDate,
   mockNanoid,
@@ -15,7 +15,7 @@ const {
   mockGetPlatform: vi.fn(),
   mockInvoke: vi.fn(),
   mockFetchExchangeRate: vi.fn(),
-  mockAddTransaction: vi.fn(),
+  mockRefresh: vi.fn(),
   mockGetCurrentLocalDate: vi.fn(),
   mockAdvanceRecurringDate: vi.fn(),
   mockNanoid: vi.fn(),
@@ -37,9 +37,6 @@ vi.mock("./exchange-rate.service", () => ({
   ExchangeRateService: {
     fetchExchangeRate: (...args: unknown[]) => mockFetchExchangeRate(...args),
   },
-}));
-vi.mock("@/lib/data-layer/transactions.service", () => ({
-  addTransaction: (...args: unknown[]) => mockAddTransaction(...args),
 }));
 vi.mock("@/lib/store", () => ({
   useDonationStore: {
@@ -76,6 +73,7 @@ function dueRecurring(
     status: "active",
     start_date: "2026-01-01",
     next_due_date: "2026-03-01",
+    updated_at: "version-0",
     frequency: "monthly",
     calendar_type: "gregorian",
     anchor_month_code: null,
@@ -95,16 +93,30 @@ function dueRecurring(
 function setDefaultCurrency(currency: string | undefined) {
   mockGetState.mockReturnValue({
     settings: { defaultCurrency: currency },
+    setLastDbFetchTimestamp: mockRefresh,
   });
 }
 
+const saveCommand = "save_recurring_occurrence_handler";
+
+function due(...definitions: RecurringTransaction[]) {
+  mockInvoke.mockResolvedValueOnce(definitions);
+}
+
+function requestedTransactions() {
+  return mockInvoke.mock.calls
+    .filter(
+      ([command, args]) => command === saveCommand && args.occurrence.action.insert,
+    )
+    .map(([, args]) => args.occurrence.action.insert);
+}
+
 beforeEach(() => {
-  vi.clearAllMocks();
+  vi.resetAllMocks();
   mockGetPlatform.mockReturnValue("desktop");
   setDefaultCurrency("ILS");
   mockGetCurrentLocalDate.mockReturnValue("2026-03-15");
   mockNanoid.mockReturnValue("txn-1");
-  mockAddTransaction.mockResolvedValue(undefined);
   mockAdvanceRecurringDate.mockImplementation((currentDate: string) => {
     if (currentDate === "2026-03-01") return "2026-04-01";
     if (currentDate === "2026-02-01") return "2026-03-01";
@@ -115,12 +127,7 @@ beforeEach(() => {
     if (command === "get_due_recurring_transactions_handler") {
       return [];
     }
-    if (command === "recurring_occurrence_exists_handler") {
-      return false;
-    }
-    if (command === "update_recurring_transaction_handler") {
-      return undefined;
-    }
+    if (command === saveCommand) return "version-1";
     throw new Error(`Unexpected invoke: ${command}`);
   });
 });
@@ -132,7 +139,7 @@ describe("RecurringTransactionsService.processDueTransactions", () => {
     await RecurringTransactionsService.processDueTransactions();
 
     expect(mockInvoke).not.toHaveBeenCalled();
-    expect(mockAddTransaction).not.toHaveBeenCalled();
+    expect(mockRefresh).not.toHaveBeenCalled();
   });
 
   it("returns early when there are no due recurring definitions", async () => {
@@ -140,8 +147,9 @@ describe("RecurringTransactionsService.processDueTransactions", () => {
 
     expect(mockInvoke).toHaveBeenCalledWith(
       "get_due_recurring_transactions_handler",
+      undefined,
     );
-    expect(mockAddTransaction).not.toHaveBeenCalled();
+    expect(mockInvoke).toHaveBeenCalledTimes(1);
     expect(mockLogger.log).toHaveBeenCalledWith(
       "RecurringTransactionsService: No due recurring transactions.",
     );
@@ -149,44 +157,24 @@ describe("RecurringTransactionsService.processDueTransactions", () => {
 
   it("aborts when default currency is missing", async () => {
     setDefaultCurrency(undefined);
-    mockInvoke.mockImplementation(async (command: string) => {
-      if (command === "get_due_recurring_transactions_handler") {
-        return [dueRecurring()];
-      }
-      throw new Error(`Unexpected invoke: ${command}`);
-    });
+    due(dueRecurring());
 
     await RecurringTransactionsService.processDueTransactions();
 
     expect(mockLogger.error).toHaveBeenCalledWith(
       "RecurringTransactionsService: Default currency not set in store. Aborting.",
     );
-    expect(mockAddTransaction).not.toHaveBeenCalled();
+    expect(mockInvoke).toHaveBeenCalledTimes(1);
   });
 
   it("creates a same-currency occurrence and advances next_due_date", async () => {
-    const rec = dueRecurring();
-    mockInvoke.mockImplementation(async (command: string, args?: unknown) => {
-      if (command === "get_due_recurring_transactions_handler") {
-        return [rec];
-      }
-      if (command === "recurring_occurrence_exists_handler") {
-        expect(args).toEqual({
-          sourceRecurringId: "rec-1",
-          occurrenceNumber: 1,
-        });
-        return false;
-      }
-      if (command === "update_recurring_transaction_handler") {
-        return undefined;
-      }
-      throw new Error(`Unexpected invoke: ${command}`);
-    });
+    due(dueRecurring({ payment_method: "  Cash  " }));
 
     await RecurringTransactionsService.processDueTransactions();
 
-    expect(mockAddTransaction).toHaveBeenCalledTimes(1);
-    expect(mockAddTransaction).toHaveBeenCalledWith(
+    expect(mockInvoke).toHaveBeenCalledTimes(2);
+    expect(mockRefresh).toHaveBeenCalledTimes(1);
+    expect(requestedTransactions()).toEqual([
       expect.objectContaining({
         id: "txn-1",
         date: "2026-03-01",
@@ -195,11 +183,12 @@ describe("RecurringTransactionsService.processDueTransactions", () => {
         source_recurring_id: "rec-1",
         occurrence_number: 1,
         execution_count: 1,
+        payment_method: "cash",
         original_amount: null,
         conversion_rate: null,
         rate_source: null,
       }),
-    );
+    ]);
     expect(mockAdvanceRecurringDate).toHaveBeenCalledWith(
       "2026-03-01",
       expect.objectContaining({
@@ -209,17 +198,17 @@ describe("RecurringTransactionsService.processDueTransactions", () => {
         yearlyNormalization: "constrain",
       }),
     );
-    expect(mockInvoke).toHaveBeenCalledWith(
-      "update_recurring_transaction_handler",
-      {
+    expect(mockInvoke).toHaveBeenCalledWith(saveCommand, {
+      occurrence: {
         id: "rec-1",
-        updates: {
-          execution_count: 1,
-          next_due_date: "2026-04-01",
-          status: "active",
-        },
+        expected_updated_at: "version-0",
+        due_date: "2026-03-01",
+        occurrence_number: 1,
+        next_due_date: "2026-04-01",
+        status: "active",
+        action: { insert: expect.any(Object) },
       },
-    );
+    });
   });
 
   it("uses stored MANUAL conversion details without fetching a fresh rate", async () => {
@@ -232,17 +221,12 @@ describe("RecurringTransactionsService.processDueTransactions", () => {
       conversion_date: "2026-01-01",
       rate_source: "manual",
     });
-    mockInvoke.mockImplementation(async (command: string) => {
-      if (command === "get_due_recurring_transactions_handler") return [rec];
-      if (command === "recurring_occurrence_exists_handler") return false;
-      if (command === "update_recurring_transaction_handler") return undefined;
-      throw new Error(`Unexpected invoke: ${command}`);
-    });
+    due(rec);
 
     await RecurringTransactionsService.processDueTransactions();
 
     expect(mockFetchExchangeRate).not.toHaveBeenCalled();
-    expect(mockAddTransaction).toHaveBeenCalledWith(
+    expect(requestedTransactions()).toEqual([
       expect.objectContaining({
         amount: 370,
         currency: "ILS",
@@ -252,7 +236,7 @@ describe("RecurringTransactionsService.processDueTransactions", () => {
         conversion_date: "2026-01-01",
         rate_source: "manual",
       }),
-    );
+    ]);
   });
 
   it("uses a fresh AUTO rate when available", async () => {
@@ -266,17 +250,12 @@ describe("RecurringTransactionsService.processDueTransactions", () => {
       rate_source: "auto",
     });
     mockFetchExchangeRate.mockResolvedValue(3.8);
-    mockInvoke.mockImplementation(async (command: string) => {
-      if (command === "get_due_recurring_transactions_handler") return [rec];
-      if (command === "recurring_occurrence_exists_handler") return false;
-      if (command === "update_recurring_transaction_handler") return undefined;
-      throw new Error(`Unexpected invoke: ${command}`);
-    });
+    due(rec);
 
     await RecurringTransactionsService.processDueTransactions();
 
     expect(mockFetchExchangeRate).toHaveBeenCalledWith("USD", "ILS");
-    expect(mockAddTransaction).toHaveBeenCalledWith(
+    expect(requestedTransactions()).toEqual([
       expect.objectContaining({
         amount: 380,
         currency: "ILS",
@@ -286,7 +265,7 @@ describe("RecurringTransactionsService.processDueTransactions", () => {
         conversion_date: "2026-03-15",
         rate_source: "auto",
       }),
-    );
+    ]);
   });
 
   it("falls back to the stored AUTO rate when no fresh rate is available", async () => {
@@ -300,17 +279,12 @@ describe("RecurringTransactionsService.processDueTransactions", () => {
       rate_source: "auto",
     });
     mockFetchExchangeRate.mockResolvedValue(null);
-    mockInvoke.mockImplementation(async (command: string) => {
-      if (command === "get_due_recurring_transactions_handler") return [rec];
-      if (command === "recurring_occurrence_exists_handler") return false;
-      if (command === "update_recurring_transaction_handler") return undefined;
-      throw new Error(`Unexpected invoke: ${command}`);
-    });
+    due(rec);
 
     await RecurringTransactionsService.processDueTransactions();
 
     expect(mockLogger.warn).toHaveBeenCalled();
-    expect(mockAddTransaction).toHaveBeenCalledWith(
+    expect(requestedTransactions()).toEqual([
       expect.objectContaining({
         amount: 370,
         currency: "ILS",
@@ -318,7 +292,7 @@ describe("RecurringTransactionsService.processDueTransactions", () => {
         conversion_date: "2026-01-01",
         rate_source: "auto",
       }),
-    );
+    ]);
   });
 
   it("converts legacy foreign-currency definitions with a fetched rate", async () => {
@@ -330,17 +304,12 @@ describe("RecurringTransactionsService.processDueTransactions", () => {
       conversion_rate: null,
     });
     mockFetchExchangeRate.mockResolvedValue(3.5);
-    mockInvoke.mockImplementation(async (command: string) => {
-      if (command === "get_due_recurring_transactions_handler") return [rec];
-      if (command === "recurring_occurrence_exists_handler") return false;
-      if (command === "update_recurring_transaction_handler") return undefined;
-      throw new Error(`Unexpected invoke: ${command}`);
-    });
+    due(rec);
 
     await RecurringTransactionsService.processDueTransactions();
 
     expect(mockFetchExchangeRate).toHaveBeenCalledWith("USD", "ILS");
-    expect(mockAddTransaction).toHaveBeenCalledWith(
+    expect(requestedTransactions()).toEqual([
       expect.objectContaining({
         amount: 175,
         currency: "ILS",
@@ -349,7 +318,7 @@ describe("RecurringTransactionsService.processDueTransactions", () => {
         conversion_rate: 3.5,
         rate_source: "auto",
       }),
-    );
+    ]);
   });
 
   it("skips creating a legacy occurrence when no rate is available but still advances", async () => {
@@ -362,29 +331,25 @@ describe("RecurringTransactionsService.processDueTransactions", () => {
       total_occurrences: 2,
     });
     mockFetchExchangeRate.mockResolvedValue(null);
-    mockInvoke.mockImplementation(async (command: string) => {
-      if (command === "get_due_recurring_transactions_handler") return [rec];
-      if (command === "update_recurring_transaction_handler") return undefined;
-      throw new Error(`Unexpected invoke: ${command}`);
-    });
+    due(rec);
 
     await RecurringTransactionsService.processDueTransactions();
 
-    expect(mockAddTransaction).not.toHaveBeenCalled();
+    expect(requestedTransactions()).toEqual([]);
     expect(mockLogger.error).toHaveBeenCalledWith(
       expect.stringContaining("Legacy transaction rec-1 with no rate available"),
     );
-    expect(mockInvoke).toHaveBeenCalledWith(
-      "update_recurring_transaction_handler",
-      {
+    expect(mockInvoke).toHaveBeenCalledWith(saveCommand, {
+      occurrence: {
         id: "rec-1",
-        updates: {
-          execution_count: 1,
-          next_due_date: "2026-04-01",
-          status: "active",
-        },
+        expected_updated_at: "version-0",
+        due_date: "2026-03-01",
+        occurrence_number: 1,
+        next_due_date: "2026-04-01",
+        status: "active",
+        action: "skip_missing_rate",
       },
-    );
+    });
   });
 
   it("marks completed when total_occurrences is reached", async () => {
@@ -392,54 +357,31 @@ describe("RecurringTransactionsService.processDueTransactions", () => {
       execution_count: 2,
       total_occurrences: 3,
     });
-    mockInvoke.mockImplementation(async (command: string) => {
-      if (command === "get_due_recurring_transactions_handler") return [rec];
-      if (command === "recurring_occurrence_exists_handler") return false;
-      if (command === "update_recurring_transaction_handler") return undefined;
-      throw new Error(`Unexpected invoke: ${command}`);
-    });
+    due(rec);
 
     await RecurringTransactionsService.processDueTransactions();
 
-    expect(mockAddTransaction).toHaveBeenCalledWith(
+    expect(requestedTransactions()).toEqual([
       expect.objectContaining({ occurrence_number: 3 }),
-    );
-    expect(mockInvoke).toHaveBeenCalledWith(
-      "update_recurring_transaction_handler",
-      {
-        id: "rec-1",
-        updates: {
-          execution_count: 3,
-          next_due_date: "2026-04-01",
-          status: "completed",
-        },
-      },
-    );
+    ]);
+    expect(mockInvoke).toHaveBeenCalledWith(saveCommand, {
+      occurrence: expect.objectContaining({
+        occurrence_number: 3,
+        next_due_date: "2026-04-01",
+        status: "completed",
+      }),
+    });
   });
 
-  it("advances without creating when the occurrence was already charged", async () => {
-    const rec = dueRecurring();
-    mockInvoke.mockImplementation(async (command: string) => {
-      if (command === "get_due_recurring_transactions_handler") return [rec];
-      if (command === "recurring_occurrence_exists_handler") return true;
-      if (command === "update_recurring_transaction_handler") return undefined;
-      throw new Error(`Unexpected invoke: ${command}`);
-    });
+  it("stops catch-up without a final write when another writer changed the definition", async () => {
+    due(dueRecurring({ next_due_date: "2026-02-01" }));
+    mockInvoke.mockResolvedValueOnce(null);
 
     await RecurringTransactionsService.processDueTransactions();
 
-    expect(mockAddTransaction).not.toHaveBeenCalled();
-    expect(mockInvoke).toHaveBeenCalledWith(
-      "update_recurring_transaction_handler",
-      {
-        id: "rec-1",
-        updates: {
-          execution_count: 1,
-          next_due_date: "2026-04-01",
-          status: "active",
-        },
-      },
-    );
+    expect(mockInvoke).toHaveBeenCalledTimes(2);
+    expect(mockInvoke).toHaveBeenLastCalledWith(saveCommand, expect.any(Object));
+    expect(mockRefresh).not.toHaveBeenCalled();
   });
 
   it("catch-up processes multiple past due dates in one pass", async () => {
@@ -452,41 +394,29 @@ describe("RecurringTransactionsService.processDueTransactions", () => {
       txnCounter += 1;
       return `txn-${txnCounter}`;
     });
-    mockInvoke.mockImplementation(async (command: string) => {
-      if (command === "get_due_recurring_transactions_handler") return [rec];
-      if (command === "recurring_occurrence_exists_handler") return false;
-      if (command === "update_recurring_transaction_handler") return undefined;
-      throw new Error(`Unexpected invoke: ${command}`);
-    });
+    due(rec);
 
     await RecurringTransactionsService.processDueTransactions();
 
-    expect(mockAddTransaction).toHaveBeenCalledTimes(2);
-    expect(mockAddTransaction).toHaveBeenNthCalledWith(
-      1,
+    expect(mockInvoke).toHaveBeenCalledTimes(3);
+    expect(requestedTransactions()).toEqual([
       expect.objectContaining({
         date: "2026-02-01",
         occurrence_number: 1,
       }),
-    );
-    expect(mockAddTransaction).toHaveBeenNthCalledWith(
-      2,
       expect.objectContaining({
         date: "2026-03-01",
         occurrence_number: 2,
       }),
-    );
-    expect(mockInvoke).toHaveBeenCalledWith(
-      "update_recurring_transaction_handler",
-      {
-        id: "rec-1",
-        updates: {
-          execution_count: 2,
-          next_due_date: "2026-04-01",
-          status: "active",
-        },
-      },
-    );
+    ]);
+    expect(mockInvoke).toHaveBeenLastCalledWith(saveCommand, {
+      occurrence: expect.objectContaining({
+        expected_updated_at: "version-1",
+        occurrence_number: 2,
+        next_due_date: "2026-04-01",
+        status: "active",
+      }),
+    });
   });
 
   it("uses calendar day_of_month fallback when day_of_month is unset", async () => {
@@ -495,12 +425,7 @@ describe("RecurringTransactionsService.processDueTransactions", () => {
       next_due_date: "2026-03-15",
     });
     mockAdvanceRecurringDate.mockReturnValue("2026-04-15");
-    mockInvoke.mockImplementation(async (command: string) => {
-      if (command === "get_due_recurring_transactions_handler") return [rec];
-      if (command === "recurring_occurrence_exists_handler") return false;
-      if (command === "update_recurring_transaction_handler") return undefined;
-      throw new Error(`Unexpected invoke: ${command}`);
-    });
+    due(rec);
 
     await RecurringTransactionsService.processDueTransactions();
 
@@ -513,20 +438,8 @@ describe("RecurringTransactionsService.processDueTransactions", () => {
   it("isolates per-definition failures and continues the outer loop", async () => {
     const bad = dueRecurring({ id: "bad" });
     const good = dueRecurring({ id: "good", next_due_date: "2026-03-01" });
-    mockInvoke.mockImplementation(async (command: string, args?: unknown) => {
-      if (command === "get_due_recurring_transactions_handler") {
-        return [bad, good];
-      }
-      if (command === "recurring_occurrence_exists_handler") {
-        const payload = args as { sourceRecurringId: string };
-        if (payload.sourceRecurringId === "bad") {
-          throw new Error("occurrence check failed");
-        }
-        return false;
-      }
-      if (command === "update_recurring_transaction_handler") return undefined;
-      throw new Error(`Unexpected invoke: ${command}`);
-    });
+    due(bad, good);
+    mockInvoke.mockRejectedValueOnce(new Error("save failed"));
 
     await RecurringTransactionsService.processDueTransactions();
 
@@ -534,10 +447,8 @@ describe("RecurringTransactionsService.processDueTransactions", () => {
       "RecurringTransactionsService: Error processing transaction bad:",
       expect.any(Error),
     );
-    expect(mockAddTransaction).toHaveBeenCalledTimes(1);
-    expect(mockAddTransaction).toHaveBeenCalledWith(
-      expect.objectContaining({ source_recurring_id: "good" }),
-    );
+    expect(mockRefresh).toHaveBeenCalledTimes(1);
+    expect(requestedTransactions()[1]).toMatchObject({ source_recurring_id: "good" });
   });
 
   it("logs and swallows top-level invoke failures", async () => {
@@ -551,30 +462,15 @@ describe("RecurringTransactionsService.processDueTransactions", () => {
       "RecurringTransactionsService: Error in processDueTransactions:",
       expect.any(Error),
     );
-    expect(mockAddTransaction).not.toHaveBeenCalled();
+    expect(mockRefresh).not.toHaveBeenCalled();
   });
 
   it("does not process paused definitions returned by the due query", async () => {
     const paused = dueRecurring({ status: "paused" });
-    mockInvoke.mockImplementation(async (command: string) => {
-      if (command === "get_due_recurring_transactions_handler") return [paused];
-      if (command === "update_recurring_transaction_handler") return undefined;
-      throw new Error(`Unexpected invoke: ${command}`);
-    });
+    due(paused);
 
     await RecurringTransactionsService.processDueTransactions();
 
-    expect(mockAddTransaction).not.toHaveBeenCalled();
-    expect(mockInvoke).toHaveBeenCalledWith(
-      "update_recurring_transaction_handler",
-      {
-        id: "rec-1",
-        updates: {
-          execution_count: 0,
-          next_due_date: "2026-03-01",
-          status: "paused",
-        },
-      },
-    );
+    expect(mockInvoke).toHaveBeenCalledTimes(1);
   });
 });
