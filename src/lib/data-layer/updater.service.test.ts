@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const invoke = vi.hoisted(() => vi.fn());
 const checkUpdate = vi.hoisted(() => vi.fn());
+const platform = vi.hoisted(() => vi.fn());
+const relaunch = vi.hoisted(() => vi.fn());
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke,
@@ -11,6 +13,14 @@ vi.mock("@tauri-apps/api/core", () => ({
 
 vi.mock("@tauri-apps/plugin-updater", () => ({
   check: checkUpdate,
+}));
+
+vi.mock("@tauri-apps/plugin-os", () => ({
+  platform,
+}));
+
+vi.mock("@tauri-apps/plugin-process", () => ({
+  relaunch,
 }));
 
 import {
@@ -37,6 +47,10 @@ describe("updater.service", () => {
   beforeEach(() => {
     invoke.mockReset();
     checkUpdate.mockReset();
+    platform.mockReset();
+    relaunch.mockReset();
+    platform.mockResolvedValue("windows");
+    relaunch.mockResolvedValue(undefined);
     disableDesktop();
     vi.stubEnv("VITE_APP_VERSION", "0.8.0");
     vi.spyOn(console, "log").mockImplementation(() => undefined);
@@ -187,6 +201,67 @@ describe("updater.service", () => {
 
       await expect(downloadAndInstallUpdate()).resolves.toBeUndefined();
       expect(downloadAndInstall).toHaveBeenCalledTimes(1);
+      expect(platform).toHaveBeenCalledTimes(1);
+      expect(relaunch).not.toHaveBeenCalled();
+    });
+
+    it("relaunches on macOS after a successful install", async () => {
+      enableDesktop();
+      platform.mockResolvedValue("macos");
+      const downloadAndInstall = vi.fn().mockResolvedValue(undefined);
+      checkUpdate.mockResolvedValue({
+        version: "0.9.7",
+        date: "2026-06-14T00:00:00.000Z",
+        downloadAndInstall,
+      });
+
+      await expect(downloadAndInstallUpdate()).resolves.toBeUndefined();
+      expect(downloadAndInstall).toHaveBeenCalledTimes(1);
+      expect(relaunch).toHaveBeenCalledTimes(1);
+    });
+
+    it("relaunches on Linux after a successful install", async () => {
+      enableDesktop();
+      platform.mockResolvedValue("linux");
+      const downloadAndInstall = vi.fn().mockResolvedValue(undefined);
+      checkUpdate.mockResolvedValue({
+        version: "0.9.8",
+        date: "2026-06-15T00:00:00.000Z",
+        downloadAndInstall,
+      });
+
+      await expect(downloadAndInstallUpdate()).resolves.toBeUndefined();
+      expect(relaunch).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not relaunch on Windows after install", async () => {
+      enableDesktop();
+      platform.mockResolvedValue("windows");
+      const downloadAndInstall = vi.fn().mockResolvedValue(undefined);
+      checkUpdate.mockResolvedValue({
+        version: "0.9.9",
+        date: "2026-06-16T00:00:00.000Z",
+        downloadAndInstall,
+      });
+
+      await expect(downloadAndInstallUpdate()).resolves.toBeUndefined();
+      expect(downloadAndInstall).toHaveBeenCalledTimes(1);
+      expect(relaunch).not.toHaveBeenCalled();
+    });
+
+    it("wraps relaunch failures after a successful macOS install", async () => {
+      enableDesktop();
+      platform.mockResolvedValue("macos");
+      relaunch.mockRejectedValue(new Error("relaunch denied"));
+      checkUpdate.mockResolvedValue({
+        version: "0.9.10",
+        date: "2026-06-17T00:00:00.000Z",
+        downloadAndInstall: vi.fn().mockResolvedValue(undefined),
+      });
+
+      await expect(downloadAndInstallUpdate()).rejects.toThrow(
+        "Update installation failed: relaunch denied",
+      );
     });
 
     it("wraps install failures", async () => {
@@ -200,6 +275,7 @@ describe("updater.service", () => {
       await expect(downloadAndInstallUpdate()).rejects.toThrow(
         "Update installation failed: signature invalid",
       );
+      expect(relaunch).not.toHaveBeenCalled();
     });
   });
 

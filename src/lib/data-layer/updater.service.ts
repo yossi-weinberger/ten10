@@ -130,6 +130,19 @@ export async function downloadAndInstallUpdate(): Promise<void> {
       }
     });
 
+    // Windows: downloadAndInstall exits after launching the installer (which
+    // restarts the app). macOS/Linux install in place and need an explicit relaunch.
+    const { platform } = await import("@tauri-apps/plugin-os");
+    const os = await platform();
+    if (os === "macos" || os === "linux") {
+      console.log(
+        "Update installed successfully. Relaunching to apply the new version."
+      );
+      const { relaunch } = await import("@tauri-apps/plugin-process");
+      await relaunch();
+      return;
+    }
+
     console.log(
       "Update installed successfully. App will restart automatically."
     );
