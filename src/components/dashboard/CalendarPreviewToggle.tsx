@@ -6,7 +6,7 @@ import type { CalendarType } from "@/lib/calendar";
 import { useDonationStore } from "@/lib/store";
 
 export function CalendarPreviewToggle() {
-  const { t } = useTranslation("dashboard");
+  const { t, i18n } = useTranslation("dashboard");
   const calendarType = useEffectiveCalendarType();
   const setPreview = useCalendarPreview((state) => state.setPreview);
   const clearPreview = useCalendarPreview((state) => state.clearPreview);
@@ -30,7 +30,7 @@ export function CalendarPreviewToggle() {
   }
 
   return (
-    <SlidingToggleGroup
+    <SlidingToggleGroup dir={i18n.dir()}
       ariaLabel={t("dateRange.calendarLabel")}
       size="compact"
       className="w-fit"

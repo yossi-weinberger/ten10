@@ -1,9 +1,15 @@
 // @vitest-environment jsdom
 
-import { render, screen } from "@testing-library/react";
+import {
+  act,
+  render,
+  screen,
+  fireEvent,
+  cleanup,
+} from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { formatCurrency } from "@/lib/utils/currency";
-import { describe, expect, it, vi, beforeEach, beforeAll } from "vitest";
+import { describe, expect, it, vi, afterEach, beforeAll } from "vitest";
 import { AnalyticsPage } from "./AnalyticsPage";
 
 beforeAll(() => {
@@ -51,224 +57,123 @@ vi.mock("@/contexts/PlatformContext", () => ({
   usePlatform: () => ({ platform: "web" }),
 }));
 
-vi.mock("@/hooks/useDateControls", () => ({
-  useDateControls: () => ({
-    dateRangeSelection: "month",
-    setDateRangeSelection: vi.fn(),
-    activeDateRangeObject: { from: "2026-11-01", to: "2026-11-30" },
-    dateRangeLabels: {
-      today: "Today",
-      week: "This week",
-      month: "This month",
-      year: "This year",
-      all: "All time",
-      custom: "Custom range",
-    },
-    customDateRange: null,
-    setCustomDateRange: vi.fn(),
-  }),
-  isAllTimeRange: () => false,
-}));
-
-vi.mock("@/hooks/useInsights", () => ({
-  useInsights: () => ({
-    totalIncome: 0,
-    totalExpenses: 0,
-    netIncome: 0,
-    donationSum: 0,
-    largestExpense: null,
-    largestIncome: null,
-    expenseCategories: [],
-    incomeCategories: [],
-    isLoading: false,
-    error: null,
-    categoryData: [{ category: "Groceries", total_amount: 50 }],
-    paymentMethodData: [],
-    recipientsData: [],
-    heatmapData: [],
-    activeRecurring: [],
-    recurringVsOnetimeData: [],
-    categoryType: "expense",
-    setCategoryType: vi.fn(),
-    heatmapTypeGroup: "all",
-    setHeatmapTypeGroup: vi.fn(),
-    isLoadingCategory: false,
-    categoryError: null,
-    isLoadingPaymentMethod: false,
-    paymentMethodError: null,
-    isLoadingRecipients: false,
-    recipientsError: null,
-    isLoadingHeatmap: false,
-    heatmapError: null,
-    isLoadingRecurring: false,
-    recurringError: null,
-    isLoadingRecurringRatio: false,
-    recurringRatioError: null,
-    expenseCategoryTop: null,
-    incomeCategoryTop: null,
-  }),
-}));
-
-vi.mock("@/hooks/useServerStats", () => ({
-  useServerStats: () => ({
-    serverTotalIncome: 200,
-    isLoadingServerIncome: false,
-    serverTotalExpenses: 50,
-    isLoadingServerExpenses: false,
-    serverCalculatedDonationsData: null,
-  }),
-}));
-
-vi.mock("@/hooks/usePeriodComparison", () => ({
-  usePeriodComparison: () => ({
-    prevIncome: null,
-    prevExpenses: null,
-    isLoading: false,
-  }),
-}));
-
-vi.mock("@/hooks/useMaaserYearSummary", () => ({
-  useMaaserYearSummary: vi.fn(() => ({
-    summary: null,
-    isLoading: false,
-    error: null,
-    canGoNext: false,
-    goToPreviousYear: vi.fn(),
-    goToNextYear: vi.fn(),
-  })),
-}));
-
-vi.mock("@/components/analytics/MaaserYearSummaryCard", () => ({
-  MaaserYearSummaryCard: () => null,
-}));
-
-vi.mock("@/components/analytics/RecurringForecastInsight", () => ({
-  RecurringForecastInsight: () => null,
-}));
-
-vi.mock("@/components/analytics/PaymentMethodInsight", () => ({
-  PaymentMethodInsight: () => null,
-}));
-
-vi.mock("@/components/analytics/RecurringRatioInsight", () => ({
-  RecurringRatioInsight: () => null,
-}));
-
-vi.mock("@/components/analytics/DonationRecipientsInsight", () => ({
-  DonationRecipientsInsight: () => null,
-}));
-
-vi.mock("@/components/analytics/TextInsightsCard", () => ({
-  TextInsightsCard: () => null,
-}));
-
-vi.mock("@/components/analytics/TransactionHeatmap", () => ({
-  TransactionHeatmap: () => null,
-}));
-
+import { buildReport } from "@/lib/analytics/report";
+import { accumulateTitheBalance } from "@/lib/analytics/maaser-year-summary";
+import type { Transaction } from "@/types/transaction";
+import { fetchReport } from "@/lib/data-layer/report.service";
 vi.mock("@/lib/store", () => ({
-  useDonationStore: <T,>(selector: (state: { settings: { defaultCurrency: string; showSecondaryDate: boolean } }) => T): T =>
-    selector({
+  useDonationStore: (fn: (s: unknown) => unknown) =>
+    fn({
       settings: {
         defaultCurrency: "ILS",
+        calendarType: "gregorian",
         showSecondaryDate: false,
       },
     }),
 }));
-
-vi.mock("@/lib/calendar/calendar-preview", () => ({
-  useEffectiveCalendarType: () => "gregorian",
-  useCalendarPreview: (selector: (state: { preview: string | null; setPreview: (preview: string | null) => void; clearPreview: () => void }) => unknown) =>
-    selector({
-      preview: null,
-      setPreview: vi.fn(),
-      clearPreview: vi.fn(),
-    }),
-}));
-
 vi.mock("@/lib/analytics/productAnalytics", () => ({
   trackProductEvent: vi.fn(),
 }));
-
-vi.mock("@/lib/analytics/export-pdf", () => ({
-  generateAnalyticsPdf: vi.fn(),
-  computeRecurringTotals: vi.fn(() => ({ expenses: 0, income: 0, donations: 0 })),
+vi.mock("@/lib/data-layer/report.service", () => ({
+  fetchReport: vi.fn(),
+  fetchSchedule: async () => ({ orders: [], posted: [] }),
 }));
-
-vi.mock("recharts", () => ({
-  ResponsiveContainer: ({ children }: { children: React.ReactNode }) => children,
-  PieChart: () => null,
-  Pie: () => null,
-  Cell: () => null,
-  Bar: () => null,
-  YAxis: () => null,
-  CartesianGrid: () => null,
-  Tooltip: () => null,
-  Legend: () => null,
-  LineChart: () => null,
-  Line: () => null,
-  BarChart: ({
-    children,
-    data,
-  }: {
-    children?: React.ReactNode;
-    data?: Array<{ label?: string }>;
-  }) => (
-    <div>
-      {data?.map((item) => (
-        <span key={item.label}>{item.label}</span>
-      ))}
-      {children}
-    </div>
-  ),
-  XAxis: ({ tickFormatter }: { tickFormatter?: (value: number) => string }) => (
-    <span>{tickFormatter?.(50)}</span>
-  ),
-}));
-
-describe("AnalyticsPage PostHog masking", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it("masks personal values without masking the page chrome", () => {
+vi.mock("@/lib/i18n", () => ({ default: { t: (key: string) => key } }));
+const rows = [
+  {
+    type: "expense",
+    id: "a",
+    category: "Groceries",
+    date: "2026-11-01",
+    amount: 50,
+  },
+  {
+    type: "expense",
+    id: "b",
+    category: "Transport",
+    date: "2026-11-02",
+    amount: 150,
+  },
+] as Transaction[];
+const report = buildReport(
+  rows,
+  [],
+  accumulateTitheBalance([]),
+  accumulateTitheBalance(rows),
+);
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+describe("AnalyticsPage", () => {
+  it("masks data and drilldown labels while leaving the page controls visible", async () => {
+    vi.mocked(fetchReport).mockResolvedValue({
+      report,
+      mixed: false,
+      last: undefined,
+    });
     render(
       <TooltipProvider>
         <AnalyticsPage />
       </TooltipProvider>,
     );
-
-    const title = screen.getByRole("heading", { level: 2, name: "analytics.title" });
-    const root = title.parentElement?.parentElement;
-    expect(root?.classList.contains("grid")).toBe(true);
-    expect(root?.classList.contains("ph-mask")).toBe(false);
-    expect(root?.classList.contains("ph-sensitive")).toBe(false);
-    expect(root?.hasAttribute("data-ph-mask")).toBe(false);
-
-    expect(title.closest("[data-ph-mask]")).toBeNull();
-    expect(screen.getByRole("button", { name: "Custom range" }).closest("[data-ph-mask]")).toBeNull();
-    expect(screen.getByRole("button", { name: "This month" }).closest("[data-ph-mask]")).toBeNull();
-    expect(screen.getByRole("button", { name: "analytics.exportPdf" }).closest("[data-ph-mask]")).toBeNull();
-    expect(screen.getByText("analytics.categories.title").closest("[data-ph-mask]")).toBeNull();
-    expect(screen.getByText("analytics.categories.tabExpenses").closest("[data-ph-mask]")).toBeNull();
-
-    const statValue = screen.getByText("75.0%");
-    const statMask = statValue.closest("[data-ph-mask]");
-    expect(statMask).toBeTruthy();
-    expect(statMask?.classList.contains("ph-mask")).toBe(true);
-    expect(statMask?.classList.contains("ph-sensitive")).toBe(true);
-
-    const categoryName = screen.getByText("Groceries");
-    const categoryMask = categoryName.closest("[data-ph-mask]");
-    expect(categoryMask).toBeTruthy();
-    expect(categoryMask?.classList.contains("ph-mask")).toBe(true);
-    expect(categoryMask?.classList.contains("ph-sensitive")).toBe(true);
-
-    const chartValue = screen.getByText(formatCurrency(50, "ILS", "en"));
-    const chartMask = chartValue.closest("[data-ph-mask]");
-    expect(chartMask).toBeTruthy();
-    expect(chartMask?.classList.contains("ph-mask")).toBe(true);
-    expect(chartMask?.classList.contains("ph-sensitive")).toBe(true);
-    expect(chartMask?.contains(categoryName)).toBe(true);
+    await screen.findByText("analytics.report.settled");
+    fireEvent.click(screen.getByText("analytics.report.household"));
+    for (const key of [
+      "analytics.title",
+      "dateRange.custom",
+      "analytics.report.month",
+      "analytics.exportPdf",
+      "analytics.categories.title",
+      "analytics.categories.tabExpenses",
+    ]) {
+      const el = screen.queryByLabelText(key) ?? screen.getByText(key);
+      expect(el.closest("[data-ph-mask]")).toBeNull();
+    }
+    for (const key of ["75.0%", "Groceries", formatCurrency(50, "ILS", "en")]) {
+      const mask = screen.getByText(key).closest("[data-ph-mask]");
+      expect(mask?.classList.contains("ph-mask")).toBe(true);
+      expect(mask?.classList.contains("ph-sensitive")).toBe(true);
+    }
+    fireEvent.click(screen.getByText("Groceries"));
+    expect(
+      screen.getByRole("dialog").querySelector("[data-ph-mask]"),
+    ).toBeTruthy();
   });
+  it("prevents a misleading PDF when totals do not reconcile", async () => {
+    vi.mocked(fetchReport).mockResolvedValue({
+      report: { ...report, verified: false },
+      mixed: false,
+      last: undefined,
+    });
+    render(<AnalyticsPage />);
+    await screen.findByText("analytics.report.mismatch");
+    expect(
+      screen.getByLabelText("analytics.exportPdf").hasAttribute("disabled"),
+    ).toBe(true);
+  });
+});
+
+it("ignores late results from the previous range and disables export in flight", async () => {
+  const current = { report, mixed: false, last: undefined };
+  let resolve!: (data: typeof current) => void;
+  const first = new Promise<typeof current>((r) => {
+    resolve = r;
+  });
+  vi.mocked(fetchReport).mockReturnValueOnce(first).mockResolvedValue(current);
+  render(<AnalyticsPage />);
+  expect(
+    screen.getByLabelText("analytics.exportPdf").hasAttribute("disabled"),
+  ).toBe(true);
+  fireEvent.click(screen.getByText("analytics.report.year"));
+  await screen.findByText("analytics.report.details");
+  expect(vi.mocked(fetchReport).mock.calls[0][4].aborted).toBe(true);
+  await act(async () => {
+    resolve({ ...current, mixed: true });
+    await first;
+  });
+  expect(screen.queryByText("analytics.report.mixed")).toBeNull();
+  expect(
+    screen.getByLabelText("analytics.exportPdf").hasAttribute("disabled"),
+  ).toBe(false);
 });

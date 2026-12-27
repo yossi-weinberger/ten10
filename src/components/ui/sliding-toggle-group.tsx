@@ -9,6 +9,7 @@ export interface SlidingToggleOption<T extends string> {
 }
 
 interface SlidingToggleGroupProps<T extends string> {
+  dir?: "rtl" | "ltr";
   value: T;
   options: readonly SlidingToggleOption<T>[];
   onValueChange: (value: T) => void;
@@ -23,6 +24,7 @@ interface SlidingToggleGroupProps<T extends string> {
 }
 
 export function SlidingToggleGroup<T extends string>({
+  dir,
   value,
   options,
   onValueChange,
@@ -60,11 +62,12 @@ export function SlidingToggleGroup<T extends string>({
     update();
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
-  }, [activeIndex, labelsKey]);
+  }, [activeIndex, labelsKey, dir]);
 
   return (
     <ToggleGroup
       type="single"
+      dir={dir}
       value={value}
       disabled={disabled}
       onValueChange={(next) => {
@@ -84,7 +87,7 @@ export function SlidingToggleGroup<T extends string>({
     >
       <span
         className={cn(
-          "absolute z-0 rounded-md shadow-sm transition-[left,width] duration-500 ease-in-out",
+          "absolute z-0 rounded-md shadow-sm transition-[left,width] duration-500 ease-in-out motion-reduce:transition-none",
           size === "compact"
             ? "inset-y-0.5 bg-primary"
             : "inset-y-1 bg-accent",

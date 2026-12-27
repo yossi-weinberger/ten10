@@ -16,7 +16,7 @@ import {
   formatHebrewCalendarCaption,
   formatHebrewCalendarMonth,
 } from "@/lib/calendar/hebrew-date-lib";
-import { getCalendarAdapter, getIsraelYomTov, type CalendarLanguage } from "@/lib/calendar";
+import { getCalendarAdapter, getIsraelYomTov, type CalendarLanguage, type CalendarType } from "@/lib/calendar";
 import {
   formatHebrewNumeral,
   formatHebrewYear,
@@ -24,7 +24,10 @@ import {
 import { useDonationStore } from "@/lib/store";
 import { formatLocalDate } from "@/lib/utils/local-date";
 
+const CalendarOverride = React.createContext<CalendarType | undefined>(undefined);
+
 function Calendar({
+  calendarOverride,
   className,
   classNames,
   showOutsideDays = true,
@@ -37,13 +40,15 @@ function Calendar({
   labels,
   ...props
 }: React.ComponentProps<typeof DayPicker> & {
+  calendarOverride?: CalendarType;
   buttonVariant?: React.ComponentProps<typeof Button>["variant"];
 }) {
   const defaultClassNames = getDefaultClassNames();
   const { i18n } = useTranslation();
-  const calendarType = useDonationStore(
+  const savedCalendar = useDonationStore(
     (state) => state.settings.calendarType,
   );
+  const calendarType = calendarOverride ?? savedCalendar;
   const language: CalendarLanguage = i18n.language.startsWith("he")
     ? "he"
     : "en";
@@ -84,6 +89,7 @@ function Calendar({
       : labels;
 
   return (
+    <CalendarOverride.Provider value={calendarType}>
     <DayPicker
       showOutsideDays={showOutsideDays}
       className={cn(
@@ -222,6 +228,7 @@ function Calendar({
       }}
       {...props}
     />
+    </CalendarOverride.Provider>
   );
 }
 
@@ -234,9 +241,10 @@ function CalendarDayButton({
 }: React.ComponentProps<typeof DayButton>) {
   const { t } = useTranslation();
   const defaultClassNames = getDefaultClassNames();
-  const calendarType = useDonationStore(
+  const savedCalendar = useDonationStore(
     (state) => state.settings.calendarType,
   );
+  const calendarType = React.useContext(CalendarOverride) ?? savedCalendar;
   const isoDate = formatLocalDate(day.date);
   const isHebrew = calendarType === "hebrew";
   const isShabbat = isHebrew && day.date.getDay() === 6;
