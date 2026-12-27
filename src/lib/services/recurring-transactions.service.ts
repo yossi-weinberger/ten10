@@ -1,8 +1,7 @@
-// import { invoke } from "@tauri-apps/api/core"; // STATIC IMPORT REMOVED - using dynamic imports instead
 import { RecurringTransaction, Transaction } from "@/types/transaction";
 import { ExchangeRateService } from "./exchange-rate.service";
 import { CurrencyCode } from "@/lib/currencies";
-import { addTransaction } from "@/lib/data-layer/transactions.service";
+import { invokeTauri } from "@/lib/tauri-invoke";
 import { useDonationStore } from "@/lib/store";
 import { logger } from "@/lib/logger";
 import { nanoid } from "nanoid";
@@ -14,6 +13,7 @@ import {
 } from "@/lib/calendar";
 import { getCurrentLocalDate } from "@/lib/utils/local-date";
 import { applyConversion } from "../../../supabase/functions/_shared/transaction-domain/currency-rules.ts";
+import { normalizePaymentMethodValue } from "../../../supabase/functions/_shared/transaction-domain/payment-method-keys.ts";
 
 /**
  * Advances the due date based on frequency
@@ -45,13 +45,7 @@ export const RecurringTransactionsService = {
         "RecurringTransactionsService: Checking for due transactions..."
       );
 
-      // Dynamic import to avoid bundling Tauri in web builds
-      const { invoke } = await import("@tauri-apps/api/core");
-
-      // Fetch due transactions
-      // Note: We might need to re-fetch inside the loop if we process them one by one,
-      // but typically we can process 'until up to date' in memory for each definition.
-      const dueTransactions = await invoke<RecurringTransaction[]>(
+      const dueTransactions = await invokeTauri<RecurringTransaction[]>(
         "get_due_recurring_transactions_handler"
       );
 
@@ -85,6 +79,7 @@ export const RecurringTransactionsService = {
 
           let executionCount = rec.execution_count;
           let currentStatus = rec.status;
+          let expectedUpdatedAt = rec.updated_at;
 
           // Loop until the next due date is in the future
           while (currentDueDate <= today && currentStatus === "active") {
@@ -98,10 +93,11 @@ export const RecurringTransactionsService = {
             let finalAmount = rec.amount;
             let finalCurrency = defaultCurrency;
             let originalAmount: number | null = null;
-            let originalCurrency: string | null = null;
+            let originalCurrency: CurrencyCode | null = null;
             let conversionRate: number | null = null;
             let conversionDate: string | null = null;
             let rateSource: "auto" | "manual" | null = null;
+            let skipMissingRate = false;
 
             // Check if the recurring transaction has stored conversion details
             if (
@@ -126,7 +122,7 @@ export const RecurringTransactionsService = {
               } else {
                 // AUTO RATE: Try to get fresh rate, fallback to stored rate
                 const freshRate = await ExchangeRateService.fetchExchangeRate(
-                  rec.original_currency as any,
+                  rec.original_currency,
                   defaultCurrency
                 );
 
@@ -166,7 +162,7 @@ export const RecurringTransactionsService = {
             } else if (rec.currency !== defaultCurrency) {
               // Legacy: no stored conversion details, try to fetch rate
               const rate = await ExchangeRateService.fetchExchangeRate(
-                rec.currency as CurrencyCode,
+                rec.currency,
                 defaultCurrency
               );
 
@@ -192,16 +188,8 @@ export const RecurringTransactionsService = {
                 logger.error(
                   `RecurringTransactionsService: Legacy transaction ${rec.id} with no rate available - cannot convert!`
                 );
-                // Skip this occurrence and advance
-                executionCount++;
-                currentDueDate = advanceDueDate(currentDueDate, rec);
-                if (
-                  rec.total_occurrences &&
-                  executionCount >= rec.total_occurrences
-                ) {
-                  currentStatus = "completed";
-                }
-                continue;
+                // Preserve the legacy skip, but guard its progress like any other occurrence.
+                skipMissingRate = true;
               }
             } else {
               // Same currency - no conversion needed
@@ -218,84 +206,59 @@ export const RecurringTransactionsService = {
               nextStatus = "completed";
             }
 
-            const alreadyCharged = await invoke<boolean>(
-              "recurring_occurrence_exists_handler",
-              {
-                sourceRecurringId: rec.id,
-                occurrenceNumber,
-              },
-            );
-            if (alreadyCharged) {
-              executionCount = occurrenceNumber;
-              currentDueDate = nextDueDate;
-              currentStatus = nextStatus;
-              await invoke("update_recurring_transaction_handler", {
-                id: rec.id,
-                updates: {
-                  execution_count: executionCount,
-                  next_due_date: currentDueDate,
-                  status: currentStatus,
-                },
-              });
-              continue;
-            }
-
-            // 2. Create Transaction
-            const newTransaction: Transaction = {
+            const newTransaction: Transaction | null = skipMissingRate ? null : {
               id: nanoid(),
               user_id: rec.user_id || null,
               date: currentDueDateStr, // Use the manually formatted local date string
               amount: finalAmount,
-              currency: finalCurrency as any,
+              currency: finalCurrency,
               description: rec.description || null,
               type: rec.type,
               category: rec.category || null,
               is_chomesh: rec.is_chomesh || null,
               recipient: rec.recipient || null,
-              payment_method: rec.payment_method || null,
+              payment_method: normalizePaymentMethodValue(rec.payment_method),
               source_recurring_id: rec.id,
               execution_count: occurrenceNumber,
               occurrence_number: occurrenceNumber,
               created_at: new Date().toISOString(),
               updated_at: new Date().toISOString(),
               original_amount: originalAmount,
-              original_currency: originalCurrency as any,
+              original_currency: originalCurrency,
               conversion_rate: conversionRate,
               conversion_date: conversionDate,
               rate_source: rateSource,
             };
 
-            await addTransaction(newTransaction);
+            const updatedAt = await invokeTauri<string | null>(
+              "save_recurring_occurrence_handler",
+              {
+                occurrence: {
+                  id: rec.id,
+                  expected_updated_at: expectedUpdatedAt,
+                  due_date: currentDueDateStr,
+                  occurrence_number: occurrenceNumber,
+                  next_due_date: nextDueDate,
+                  status: nextStatus,
+                  action: newTransaction
+                    ? { insert: newTransaction }
+                    : "skip_missing_rate",
+                },
+              },
+            );
+            if (updatedAt === null) {
+              logger.log(
+                `Recurring definition ${rec.id} changed; stopping stale catch-up.`
+              );
+              break;
+            }
 
+            expectedUpdatedAt = updatedAt;
             executionCount = occurrenceNumber;
             currentDueDate = nextDueDate;
             currentStatus = nextStatus;
-            await invoke("update_recurring_transaction_handler", {
-              id: rec.id,
-              updates: {
-                execution_count: executionCount,
-                next_due_date: currentDueDate,
-                status: currentStatus,
-              },
-            });
+            useDonationStore.getState().setLastDbFetchTimestamp(Date.now());
           }
-
-          // 4. Update Recurring Definition in DB (after loop finishes or breaks)
-          // We update with the final calculated state
-          const newNextDueDate = currentDueDate;
-
-          await invoke("update_recurring_transaction_handler", {
-            id: rec.id,
-            updates: {
-              execution_count: executionCount,
-              next_due_date: newNextDueDate,
-              status: currentStatus,
-            },
-          });
-
-          logger.log(
-            `RecurringTransactionsService: Finished processing ${rec.id}. New Next Due: ${newNextDueDate}, Count: ${executionCount}`
-          );
         } catch (err) {
           logger.error(
             `RecurringTransactionsService: Error processing transaction ${rec.id}:`,

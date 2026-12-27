@@ -5,7 +5,7 @@
       "categories": {
         "@typescript-eslint/ban-ts-comment": 1,
         "@typescript-eslint/no-empty-object-type": 3,
-        "@typescript-eslint/no-explicit-any": 50,
+        "@typescript-eslint/no-explicit-any": 47,
         "@typescript-eslint/no-unused-expressions": 1,
         "@typescript-eslint/no-unused-vars": 22,
         "no-shadow-restricted-names": 1,
@@ -681,13 +681,6 @@
         },
         {
           "code": "@typescript-eslint/no-explicit-any",
-          "file": "src/lib/services/recurring-transactions.service.ts",
-          "message": "Unexpected any. Specify a different type.",
-          "severity": "error",
-          "count": 3
-        },
-        {
-          "code": "@typescript-eslint/no-explicit-any",
           "file": "src/lib/supabaseClient.ts",
           "message": "Unexpected any. Specify a different type.",
           "severity": "error",
@@ -947,10 +940,10 @@
         }
       ],
       "severities": {
-        "error": 161,
+        "error": 157,
         "warning": 24
       },
-      "total": 184
+      "total": 181
     },
     "typecheck:app": {
       "command": "tsc -p tsconfig.app.json --noEmit --pretty false",
