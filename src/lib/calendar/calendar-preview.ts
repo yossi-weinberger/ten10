@@ -1,3 +1,4 @@
+import { createContext, useContext } from "react";
 import { create } from "zustand";
 import { useDonationStore } from "@/lib/store";
 import type { CalendarType } from "@/lib/calendar";
@@ -15,8 +16,10 @@ export const useCalendarPreview = create<CalendarPreviewState>((set) => ({
   clearPreview: () => set({ preview: null }),
 }));
 
+// An embedded report may use its own calendar without changing other screens.
+export const CalendarScope = createContext<CalendarType | undefined>(undefined);
 export function useEffectiveCalendarType(): CalendarType {
   const saved = useDonationStore((state) => state.settings.calendarType);
   const preview = useCalendarPreview((state) => state.preview);
-  return preview ?? saved;
+  return useContext(CalendarScope) ?? preview ?? saved;
 }

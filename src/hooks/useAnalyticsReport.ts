@@ -4,33 +4,18 @@ import { usePlatform } from "@/contexts/PlatformContext";
 import { useDonationStore } from "@/lib/store";
 import { useEffectiveCalendarType } from "@/lib/calendar/calendar-preview";
 import { getCurrentLocalDate } from "@/lib/utils/local-date";
-import {
-  defaultFilters,
-  reportDates,
-  type Filters,
-  type Mode,
-  type Family,
-} from "@/lib/analytics/report";
+import { reportDates, type Filters, type Mode } from "@/lib/analytics/report";
 import { fetchReport, fetchSchedule } from "@/lib/data-layer/report.service";
 import { trackProductEvent } from "@/lib/analytics/productAnalytics";
 import { logger } from "@/lib/logger";
 
-type View = {
-  filters: Filters;
-  mode: Mode;
-  family: Family;
-  byChange: boolean;
-  byNote: boolean;
-  more: boolean;
-};
-const defaults: View = {
-  filters: defaultFilters,
-  mode: "tithe",
-  family: "expenses",
-  byChange: false,
-  byNote: false,
-  more: false,
-};
+import {
+  type ReportView as View,
+  defaultView as defaults,
+  parsePreset,
+  readPreset,
+  storePreset,
+} from "@/lib/analytics/report-preferences";
 // Keep drill-down state in memory only, scoped to the current account and history entry.
 let remembered:
   | { owner: string; entry: string; view: View; scroll: number; focus?: string }
@@ -39,30 +24,6 @@ function entryKey() {
   return (
     window.history.state?.__TSR_key ?? window.history.state?.key ?? "analytics"
   );
-}
-function readSaved(owner: string): View | undefined {
-  try {
-    const data = JSON.parse(
-      localStorage.getItem("ten10:report-preset:" + owner) ?? "null",
-    );
-    if (
-      !data ||
-      !["tithe", "household"].includes(data.mode) ||
-      !["income", "expenses"].includes(data.family) ||
-      !["month", "year", "maaser", "all"].includes(data.selection)
-    )
-      return;
-    return {
-      ...defaults,
-      mode: data.mode,
-      family: data.family,
-      byChange: data.byChange === true,
-      byNote: data.byNote === true,
-      filters: { selection: data.selection, offset: 0 },
-    };
-  } catch {
-    return;
-  }
 }
 function readMode(owner: string): Mode {
   try {
@@ -76,9 +37,11 @@ function readMode(owner: string): Mode {
 export function useReportRequest<T>(
   load: () => ((signal: AbortSignal) => Promise<T>) | null,
   version: string,
+  scope = "",
 ) {
   const [result, set] = useState<{
     load: typeof load;
+    scope: string;
     version: string;
     value?: T;
     failed?: boolean;
@@ -91,18 +54,19 @@ export function useReportRequest<T>(
     const run = async () => {
       try {
         const value = await task(controller.signal);
-        if (!controller.signal.aborted) set({ load, version, value });
+        if (!controller.signal.aborted) set({ load, scope, version, value });
       } catch (e) {
         if (!controller.signal.aborted) {
           logger.error("Report unavailable", e);
-          set({ load, version, failed: true });
+          set({ load, scope, version, failed: true });
         }
       }
     };
     void run();
     return () => controller.abort();
-  }, [load, attempt, version]);
+  }, [load, attempt, version, scope]);
   return {
+    previous: result?.scope === scope ? result.value : undefined,
     value:
       result?.load === load && result.version === version
         ? result.value
@@ -123,7 +87,10 @@ export function useAnalyticsReport() {
   const enabled = platform === "desktop" || (platform === "web" && !!id);
   const currency = useDonationStore((s) => s.settings.defaultCurrency);
   const revision = useDonationStore((s) => s.lastDbFetchTimestamp);
-  const calendar = useEffectiveCalendarType();
+  const globalCalendar = useEffectiveCalendarType();
+  const canSwitch = useDonationStore(
+    (s) => s.settings.calendarType === "hebrew" || s.settings.showSecondaryDate,
+  );
   const [today, setToday] = useState(() => getCurrentLocalDate());
   const [entry] = useState(entryKey);
   const [initial] = useState(() =>
@@ -132,28 +99,30 @@ export function useAnalyticsReport() {
       : undefined,
   );
   const restore = useRef(initial);
+  const [preset, setPreset] = useState(() => readPreset(owner, today));
   const [view, setView] = useState<View>(
-    () =>
-      initial?.view ??
-      readSaved(owner) ?? { ...defaults, mode: readMode(owner) },
+    () => initial?.view ?? preset ?? { ...defaults, mode: readMode(owner) },
   );
-  function savePreset() {
-    const { mode, family, byChange, byNote, filters } = view;
-    try {
-      localStorage.setItem(
-        "ten10:report-preset:" + owner,
-        JSON.stringify({
-          mode,
-          family,
-          byChange,
-          byNote,
-          selection: filters.selection,
-        }),
-      );
-      return true;
-    } catch {
-      return false;
-    }
+  const calendar = canSwitch
+    ? (view.calendar ?? globalCalendar)
+    : globalCalendar;
+  const currentPreset = parsePreset(
+    JSON.stringify({ ...view, calendar }),
+    today,
+  );
+  const isSaved =
+    !!preset && JSON.stringify(currentPreset) === JSON.stringify(preset);
+  function savePreset(clear = false) {
+    const next = clear ? undefined : currentPreset;
+    if ((!next && !clear) || !storePreset(owner, next)) return false;
+    setPreset(next);
+    return true;
+  }
+  const pending = useRef(false);
+  function applyPreset() {
+    if (!preset) return;
+    pending.current = true;
+    setView(preset);
   }
   const patch = (v: Partial<View>) => {
     if (v.mode) {
@@ -173,10 +142,19 @@ export function useAnalyticsReport() {
   const request = useCallback(
     () =>
       enabled
-        ? (signal: AbortSignal) =>
-            fetchReport(dates.range, dates.previous, id, currency, signal)
+        ? async (signal: AbortSignal) => ({
+            ...(await fetchReport(
+              dates.range,
+              dates.previous,
+              id,
+              currency,
+              signal,
+            )),
+            dates,
+            filters: view.filters,
+          })
         : null,
-    [enabled, id, dates, currency],
+    [enabled, id, dates, currency, view.filters],
   );
   const scheduling = useCallback(
     () =>
@@ -186,10 +164,10 @@ export function useAnalyticsReport() {
     [enabled, id, today],
   );
   const version = [platform, refresh, revision].join("/");
-  const data = useReportRequest(request, version),
+  const data = useReportRequest(request, version, owner + ":" + currency),
     schedule = useReportRequest(scheduling, version);
   const start = useRef(0);
-  const pending = useRef(false);
+
   const container = useRef<HTMLDivElement>(null);
   useEffect(() => {
     trackProductEvent("analytics_opened");
@@ -203,7 +181,7 @@ export function useAnalyticsReport() {
   }, []);
   useEffect(() => {
     start.current = performance.now();
-  }, [request]);
+  }, [request, version]);
   useEffect(() => {
     if (!data.value) {
       if (data.failed)
@@ -277,7 +255,11 @@ export function useAnalyticsReport() {
   }
   return {
     view,
+    version,
     savePreset,
+    applyPreset,
+    preset,
+    isSaved,
     patch,
     choose,
     dates,

@@ -76,12 +76,14 @@ vi.mock("@/lib/analytics/productAnalytics", () => ({
 }));
 vi.mock("@/lib/data-layer/report.service", () => ({
   fetchReport: vi.fn(),
+  fetchReportRows: async () => [],
   fetchSchedule: async () => ({ orders: [], posted: [] }),
 }));
 vi.mock("@/lib/i18n", () => ({ default: { t: (key: string) => key } }));
 const rows = [
   {
     type: "expense",
+    currency: "ILS",
     id: "a",
     category: "Groceries",
     date: "2026-11-01",
@@ -89,6 +91,7 @@ const rows = [
   },
   {
     type: "expense",
+    currency: "ILS",
     id: "b",
     category: "Transport",
     date: "2026-11-02",
@@ -173,6 +176,34 @@ it("ignores late results from the previous range and disables export in flight",
     await first;
   });
   expect(screen.queryByText("analytics.report.mixed")).toBeNull();
+  expect(
+    screen.getByLabelText("analytics.exportPdf").hasAttribute("disabled"),
+  ).toBe(false);
+});
+
+it("preserves the previous report during reload and prevents exporting it", async () => {
+  window.history.replaceState({ key: "reload-test" }, "");
+  const result = { report, mixed: false, last: undefined };
+  let resolve!: (data: typeof result) => void;
+  const next = new Promise<typeof result>((r) => {
+    resolve = r;
+  });
+  vi.mocked(fetchReport)
+    .mockResolvedValueOnce(result)
+    .mockReturnValueOnce(next);
+  render(<AnalyticsPage />);
+  const summary = await screen.findByText("analytics.report.details");
+  fireEvent.click(screen.getByText("analytics.report.year"));
+  expect(summary.closest("[aria-busy=true]")).toBeTruthy();
+  expect(summary.closest("[inert]")).toBeTruthy();
+  expect(
+    screen.getByLabelText("analytics.exportPdf").hasAttribute("disabled"),
+  ).toBe(true);
+  await act(async () => {
+    resolve(result);
+    await next;
+  });
+  expect(screen.queryByText("analytics.report.updating")).toBeNull();
   expect(
     screen.getByLabelText("analytics.exportPdf").hasAttribute("disabled"),
   ).toBe(false);

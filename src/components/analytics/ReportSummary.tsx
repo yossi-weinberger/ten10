@@ -1,3 +1,4 @@
+import { motion, useReducedMotion } from "framer-motion";
 import { useId, useState, useMemo } from "react";
 import {
   ArrowUpRight,
@@ -31,7 +32,9 @@ function BalancePath({
   open: OpenDetail;
 }) {
   const [cursor, move] = useState<number>();
-  const { t, date, fmt } = useReportLabels();
+  const [hover, setHover] = useState<number>();
+  const reduced = useReducedMotion();
+  const { t, i18n, date, fmt } = useReportLabels();
   const id = useId().replace(/:/g, "");
   const initial = mode === "tithe" ? report.opening.total_balance : 0;
   const sourceRows = report.current.rows;
@@ -48,11 +51,39 @@ function BalancePath({
     high === low ? 44 : 76 - (64 * (value - low)) / (high - low),
   ]);
   const path = "M" + points.map((p) => p.join(",")).join(" L");
-  const selected = cursor === undefined ? undefined : series[cursor];
-  const point = points[selected ? cursor! + 1 : points.length - 1];
+  const index = hover ?? cursor;
+  const selected = index === undefined ? undefined : series[index];
+  const point = points[selected ? index! + 1 : points.length - 1];
+  const closest = (el: HTMLInputElement, x: number) => {
+    const rect = el.getBoundingClientRect();
+    const pos = (x - rect.x) / rect.width;
+    const logical = i18n.dir() === "rtl" ? 1 - pos : pos;
+    return Math.max(
+      0,
+      Math.min(
+        series.length - 1,
+        Math.round(((400 * logical - 8) * series.length) / 384) - 1,
+      ),
+    );
+  };
+  function showDay() {
+    if (!selected) return;
+    open({
+      title: date(selected.date),
+      rows: sourceRows.filter(
+        (r) =>
+          r.date === selected.date &&
+          (mode === "tithe" || r.type !== "initial_balance"),
+      ),
+      kind: "day",
+    });
+  }
   return (
     <Sensitive className="block">
-      <span className="relative block rounded-md focus-within:ring-2 focus-within:ring-primary-foreground">
+      <span
+        onPointerLeave={() => setHover(undefined)}
+        className="relative block rounded-md focus-within:ring-2 focus-within:ring-primary-foreground"
+      >
         <svg
           aria-hidden="true"
           viewBox="0 0 400 90"
@@ -75,7 +106,11 @@ function BalancePath({
             />
           ))}
           <path d={path + " L392,90 L8,90 Z"} fill={"url(#" + id + ")"} />
-          <path
+          <motion.path
+            key={mode + series[0].date + series[series.length - 1].date}
+            initial={reduced ? false : { pathLength: 0.06 }}
+            animate={{ pathLength: 1 }}
+            transition={{ duration: 0.52, ease: "easeOut" }}
             d={path}
             fill="none"
             stroke="currentColor"
@@ -103,40 +138,55 @@ function BalancePath({
           type="range"
           min={0}
           max={series.length - 1}
-          value={cursor ?? series.length - 1}
+          value={selected ? index : series.length - 1}
           aria-label={t("analytics.report.dayBalance")}
           aria-valuetext={
             date((selected ?? series[series.length - 1]).date) +
             " " +
             fmt((selected ?? series[series.length - 1]).value)
           }
-          onFocus={() => move(cursor ?? series.length - 1)}
+          dir={i18n.dir()}
+          onPointerMove={(e) => {
+            if (e.pointerType !== "touch")
+              setHover(closest(e.currentTarget, e.clientX));
+          }}
+          onPointerDown={(e) => {
+            move(closest(e.currentTarget, e.clientX));
+          }}
+          onClick={(e) => {
+            if (e.detail) move(closest(e.currentTarget, e.clientX));
+          }}
+          onFocus={() => move((old) => old ?? series.length - 1)}
+          onBlur={(e) => {
+            if (!e.currentTarget.parentElement?.contains(e.relatedTarget))
+              move(undefined);
+          }}
           onChange={(e) => move(e.target.valueAsNumber)}
           onKeyDown={(e) => {
+            setHover(undefined);
+            if (e.key === "Enter") {
+              e.preventDefault();
+              showDay();
+            }
             if (e.key === "Escape") move(undefined);
           }}
         />
+        {selected && (
+          <button
+            type="button"
+            onClick={showDay}
+            className={cn(
+              "absolute inset-x-0 bottom-full mx-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-x-2 rounded-lg border bg-background px-3 py-1 text-xs text-foreground shadow-md motion-safe:animate-in motion-safe:slide-in-from-bottom-1",
+            )}
+          >
+            <bdi>{date(selected.date)}</bdi>
+            <Amount value={selected.value} />
+            <span className="text-primary underline">
+              {t("analytics.report.openChart")}
+            </span>
+          </button>
+        )}
       </span>
-      {selected && (
-        <button
-          className="flex min-h-10 w-full flex-wrap items-center justify-between gap-2 text-sm"
-          onClick={() =>
-            open({
-              title: date(selected.date),
-              rows: report.current.rows.filter(
-                (r) =>
-                  r.date === selected.date &&
-                  (mode === "tithe" || r.type !== "initial_balance"),
-              ),
-              kind: "day",
-            })
-          }
-        >
-          <bdi>{date(selected.date)}</bdi>
-          <Amount value={selected.value} />
-          <span className="underline">{t("analytics.report.openChart")}</span>
-        </button>
-      )}
     </Sensitive>
   );
 }
@@ -232,7 +282,12 @@ export function ReportSummary({
         </div>
         {rows.length > 0 && (
           <div>
-            <BalancePath key={mode} report={report} mode={mode} open={open} />
+            <BalancePath
+              key={mode + asOf}
+              report={report}
+              mode={mode}
+              open={open}
+            />
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
               <span>{t("analytics.report.postingDays")}</span>
               <Button
@@ -269,7 +324,10 @@ export function ReportSummary({
           <p className="text-sm">{t("analytics.report.netNote")}</p>
         )}
       </div>
-      <div className="flex min-w-0 flex-col justify-center px-5 py-5 sm:px-7">
+      <div
+        key={mode}
+        className="flex min-w-0 flex-col justify-center px-5 py-5 sm:px-7 motion-safe:animate-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300"
+      >
         <h3 className="mb-2 flex items-center gap-2 text-xl font-bold">
           <Scale className="size-5 text-primary" />
           {tithe ? t("analytics.report.bridge") : t("analytics.report.flow")}

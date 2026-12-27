@@ -1,3 +1,6 @@
+import { ChartViewToggle } from "./ChartViewToggle";
+import { ReportPie } from "./ReportPie";
+import { motion, useReducedMotion } from "framer-motion";
 import { useState } from "react";
 import { ChevronLeft, ArrowDownUp, ListFilter, Repeat2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -28,6 +31,7 @@ export function ReportBreakdown({
 }: Props & { payment?: boolean }) {
   const { view, patch, dates } = state;
   const { t, i18n, date, label } = useReportLabels();
+  const reduced = useReducedMotion();
   const [expanded, expand] = useState(false);
   const giving = view.mode === "tithe" && !payment;
   const group: Family = payment
@@ -58,6 +62,8 @@ export function ReportBreakdown({
   const limit = changes ? 3 : 5;
   const visible = expanded ? groups : groups.slice(0, limit);
   const sum = report.current[group];
+  const chart = payment ? view.paymentChart : view.chart;
+  const pie = chart === "pie" && !changes && sum > 0;
   const maxChange = groups.reduce(
     (m, g) => Math.max(m, Math.abs(g.change?.amount ?? 0)),
     0,
@@ -76,7 +82,7 @@ export function ReportBreakdown({
       ? t("analytics.report.giving")
       : t("analytics.categories.title");
   return (
-    <Card className="min-w-0 rounded-2xl bg-background p-4 sm:p-6">
+    <Card className="min-w-0 rounded-2xl bg-background p-4 sm:p-6 motion-safe:animate-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-xl font-bold">{title}</h3>
         {!payment &&
@@ -102,7 +108,7 @@ export function ReportBreakdown({
               ariaLabel={title}
               className="w-fit"
               size="compact"
-              value={group}
+              value={view.family}
               onValueChange={(v) => patch({ family: v })}
               options={[
                 {
@@ -118,6 +124,17 @@ export function ReportBreakdown({
         <span>
           {t("analytics.report." + group)} · <Amount value={sum} />
         </span>
+        {sum > 0 && (
+          <ChartViewToggle
+            label={title + " · " + t("analytics.report.chartType")}
+            value={changes ? "bar" : chart}
+            onChange={(v) =>
+              patch(
+                payment ? { paymentChart: v } : { chart: v, byChange: false },
+              )
+            }
+          />
+        )}
         {canCompare && !payment && (
           <Button
             variant="ghost"
@@ -145,98 +162,113 @@ export function ReportBreakdown({
       {visible.length === 0 && (
         <p className="mt-4 text-sm">{t("analytics.report.none")}</p>
       )}
-      {visible.map((g, i) => {
-        const name = label(field, g.key, group);
-        const delta = g.change?.amount ?? 0;
-        const pct = changes
-          ? maxChange
-            ? Math.abs(delta) / maxChange
-            : 0
-          : sum
-            ? g.amount / sum
-            : 0;
-        return (
-          <button
-            key={g.key}
-            {...PH_SENSITIVE_PROPS}
-            id={"break-" + field + i}
-            onClick={() =>
-              open({
-                title: name,
-                rows: g.rows,
-                prior: canCompare ? g.prior : undefined,
-                kind: "category",
-              })
-            }
-            className={cn(
-              PH_SENSITIVE_PROPS.className,
-              "group block w-full rounded-md py-3 text-start focus-visible:ring-2 focus-visible:ring-ring",
-            )}
-          >
-            <span className="flex flex-wrap items-baseline gap-x-2">
-              <bdi className="min-w-0 flex-1 break-words font-semibold group-hover:text-primary">
-                {name}
-              </bdi>
-              <Amount value={g.amount} />
-              {!changes && sum > 0 && (
-                <bdi dir="ltr" className="text-sm text-foreground/70">
-                  {(100 * pct).toFixed(1)}%
+      {pie && (
+        <ReportPie
+          groups={groups}
+          sum={sum}
+          name={(key) => label(field, key, group)}
+          open={open}
+        />
+      )}
+      {!pie &&
+        visible.map((g, i) => {
+          const name = label(field, g.key, group);
+          const delta = g.change?.amount ?? 0;
+          const pct = changes
+            ? maxChange
+              ? Math.abs(delta) / maxChange
+              : 0
+            : sum
+              ? g.amount / sum
+              : 0;
+          return (
+            <button
+              key={g.key}
+              {...PH_SENSITIVE_PROPS}
+              id={"break-" + field + i}
+              onClick={() =>
+                open({
+                  title: name,
+                  rows: g.rows,
+                  prior: canCompare ? g.prior : undefined,
+                  kind: "category",
+                })
+              }
+              className={cn(
+                PH_SENSITIVE_PROPS.className,
+                "group block w-full rounded-md py-3 text-start focus-visible:ring-2 focus-visible:ring-ring",
+              )}
+            >
+              <span className="flex flex-wrap items-baseline gap-x-2">
+                <bdi className="min-w-0 flex-1 break-words font-semibold group-hover:text-primary">
+                  {name}
                 </bdi>
-              )}
-              <ChevronLeft className="size-4 self-center text-primary ltr:rotate-180" />
-            </span>
-            {groups.length > 1 && (
-              <span
-                aria-hidden
-                className="my-1.5 block h-2 overflow-hidden rounded-full bg-muted"
-              >
-                <span
-                  className={cn(
-                    "block h-full rounded-full bg-primary",
-                    changes && delta < 0 && "bg-accent",
-                  )}
-                  style={{ width: Math.min(100, 100 * pct) + "%" }}
-                />
+                <Amount value={g.amount} />
+                {!changes && sum > 0 && (
+                  <bdi dir="ltr" className="text-sm text-foreground/70">
+                    {(100 * pct).toFixed(1)}%
+                  </bdi>
+                )}
+                <ChevronLeft className="size-4 self-center text-primary ltr:rotate-180" />
               </span>
-            )}
-            <span className="flex flex-wrap items-center gap-x-2 text-sm text-foreground/75">
-              {changes ? (
-                <>
-                  {t("analytics.report.entries", { n: g.rows.length })} ·{" "}
-                  {t("analytics.report.before")}{" "}
-                  <Amount value={total(g.prior)} /> ·{" "}
-                  {delta > 0
-                    ? t("analytics.increase")
-                    : delta < 0
-                      ? t("analytics.decrease")
-                      : t("analytics.noChange")}{" "}
-                  {!!delta && <Amount value={Math.abs(delta)} />}
-                </>
-              ) : (
-                <>
-                  {t("analytics.report.entries", { n: g.rows.length })}
-                  {giving && (
-                    <>
-                      {" "}
-                      · {t("analytics.report.credited")}{" "}
-                      <Amount
-                        value={total(
-                          g.rows.filter((r) => r.type === "donation"),
-                        )}
-                      />{" "}
-                      · <bdi>{date(g.rows[0].date)}</bdi>
-                      {ending.has(g.key) && (
-                        <> · {t("analytics.report.ending")}</>
-                      )}
-                    </>
-                  )}
-                </>
+              {groups.length > 1 && (
+                <span
+                  aria-hidden
+                  className="my-1.5 block h-2 overflow-hidden rounded-full bg-muted"
+                >
+                  <motion.span
+                    initial={reduced ? false : { width: 0 }}
+                    animate={{ width: Math.min(100, 100 * pct) + "%" }}
+                    transition={{
+                      duration: reduced ? 0 : 0.38,
+                      delay: reduced ? 0 : Math.min(i, 5) * 0.035,
+                      ease: "easeOut",
+                    }}
+                    className={cn(
+                      "block h-full rounded-full bg-primary",
+                      changes && delta < 0 && "bg-accent",
+                    )}
+                  />
+                </span>
               )}
-            </span>
-          </button>
-        );
-      })}
-      {groups.length > limit && (
+              <span className="flex flex-wrap items-center gap-x-2 text-sm text-foreground/75">
+                {changes ? (
+                  <>
+                    {t("analytics.report.entries", { n: g.rows.length })} ·{" "}
+                    {t("analytics.report.before")}{" "}
+                    <Amount value={total(g.prior)} /> ·{" "}
+                    {delta > 0
+                      ? t("analytics.increase")
+                      : delta < 0
+                        ? t("analytics.decrease")
+                        : t("analytics.noChange")}{" "}
+                    {!!delta && <Amount value={Math.abs(delta)} />}
+                  </>
+                ) : (
+                  <>
+                    {t("analytics.report.entries", { n: g.rows.length })}
+                    {giving && (
+                      <>
+                        {" "}
+                        · {t("analytics.report.credited")}{" "}
+                        <Amount
+                          value={total(
+                            g.rows.filter((r) => r.type === "donation"),
+                          )}
+                        />{" "}
+                        · <bdi>{date(g.rows[0].date)}</bdi>
+                        {ending.has(g.key) && (
+                          <> · {t("analytics.report.ending")}</>
+                        )}
+                      </>
+                    )}
+                  </>
+                )}
+              </span>
+            </button>
+          );
+        })}
+      {!pie && groups.length > limit && (
         <Button
           variant="link"
           className="h-auto w-full flex-wrap px-0"

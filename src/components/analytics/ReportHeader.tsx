@@ -39,6 +39,7 @@ export function ReportHeader({
   const { view, patch, choose, dates, today } = state;
   const { t, i18n, date } = useReportLabels();
   const { selection, offset, custom } = view.filters;
+  const [bookmark, showBookmark] = useState(false);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<DateRange>();
   const rtl = i18n.dir() === "rtl";
@@ -47,6 +48,16 @@ export function ReportHeader({
   const year = rtl ? formatHebrewYear(dates.year) : dates.year;
   const customLabel = t("dateRange.custom");
   const bounds = getCalendarNavigationBounds();
+  const { preset, isSaved } = state;
+  function store(clear = false) {
+    const ok = state.savePreset(clear);
+    if (ok) {
+      toast.success(
+        t(clear ? "analytics.report.cleared" : "analytics.report.saved"),
+      );
+      showBookmark(false);
+    } else toast.error(t("analytics.report.unsaved"));
+  }
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -54,22 +65,104 @@ export function ReportHeader({
           {t("analytics.title")}
         </h2>
         <div className="flex items-center gap-2">
-          <CalendarPreviewToggle />
-          {selection !== "custom" && offset === 0 && (
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={t("analytics.report.save")}
-              title={t("analytics.report.save")}
-              onClick={() =>
-                state.savePreset()
-                  ? toast.success(t("analytics.report.saved"))
-                  : toast.error(t("analytics.report.unsaved"))
-              }
+          <CalendarPreviewToggle onChange={(calendar) => patch({ calendar })} />
+          <Popover open={bookmark} onOpenChange={showBookmark}>
+            <PopoverTrigger asChild>
+              <Button
+                variant={isSaved ? "secondary" : "ghost"}
+                size="icon"
+                aria-label={t("analytics.report.save")}
+                title={t("analytics.report.save")}
+              >
+                <Bookmark
+                  className={
+                    isSaved
+                      ? "fill-current text-primary"
+                      : preset
+                        ? "text-primary"
+                        : ""
+                  }
+                />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent
+              className="grid max-w-[92vw] gap-3"
+              dir={i18n.dir()}
             >
-              <Bookmark />
-            </Button>
-          )}
+              <h3 className="font-bold">{t("analytics.report.startView")}</h3>
+              {preset && (
+                <Sensitive className="text-sm">
+                  {t("analytics.report." + preset.mode)} ·{" "}
+                  {preset.filters.custom ? (
+                    <>
+                      <bdi>{date(preset.filters.custom.startDate)}</bdi> –{" "}
+                      <bdi>{date(preset.filters.custom.endDate)}</bdi>
+                    </>
+                  ) : preset.filters.offset === -1 ? (
+                    t(
+                      preset.filters.selection === "month"
+                        ? "analytics.report.lastMonth"
+                        : "analytics.report.previousMaaser",
+                    )
+                  ) : preset.filters.offset ? (
+                    t("analytics.report.relative", {
+                      n: -preset.filters.offset,
+                      unit: t(
+                        "analytics.report." +
+                          (preset.filters.selection === "month"
+                            ? "months"
+                            : "years"),
+                      ),
+                    })
+                  ) : (
+                    t("analytics.report." + preset.filters.selection)
+                  )}{" "}
+                  ·{" "}
+                  {t(
+                    (preset.calendar ?? state.calendar) === "hebrew"
+                      ? "dateRange.calendarHebrew"
+                      : "dateRange.calendarGregorian",
+                  )}
+                </Sensitive>
+              )}
+              <p className="text-sm text-foreground/75">
+                {t(
+                  selection === "custom"
+                    ? "analytics.report.fixedNote"
+                    : "analytics.report.relativeNote",
+                )}
+              </p>
+              {isSaved ? (
+                <p className="font-semibold text-primary">
+                  {t("analytics.report.active")}
+                </p>
+              ) : (
+                <Button onClick={() => store()}>
+                  {t(
+                    preset
+                      ? "analytics.report.replace"
+                      : "analytics.report.save",
+                  )}
+                </Button>
+              )}
+              {preset && !isSaved && (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    state.applyPreset();
+                    showBookmark(false);
+                  }}
+                >
+                  {t("analytics.report.restore")}
+                </Button>
+              )}
+              {preset && (
+                <Button variant="ghost" onClick={() => store(true)}>
+                  {t("analytics.report.remove")}
+                </Button>
+              )}
+            </PopoverContent>
+          </Popover>
           <Button
             aria-label={t("analytics.exportPdf")}
             variant="outline"
@@ -192,7 +285,7 @@ export function ReportHeader({
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <div className="flex w-full min-w-0 flex-wrap items-center justify-center gap-x-2 sm:justify-start">
+        <div className="flex min-h-10 w-full min-w-0 flex-wrap items-center justify-center gap-x-2 sm:justify-start">
           {navigate && (
             <Button
               size="icon"

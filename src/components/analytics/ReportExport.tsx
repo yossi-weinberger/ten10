@@ -51,6 +51,11 @@ export function ReportExport({
         report,
         mode: view.mode,
         byNote: view.byNote,
+        chart: view.chart,
+        paymentChart: view.paymentChart,
+        family: view.family,
+        more: view.more,
+        byChange: view.byChange,
         privateMode,
         t,
         label,
@@ -72,14 +77,16 @@ export function ReportExport({
         rtl: i18n.dir() === "rtl",
         end: dates.range.endDate,
       });
-      if (result) {
+      if (result.saved) {
         toast.success(t("analytics.pdfExported"), { id });
-        trackProductEvent("analytics_pdf_exported", { chart_count: 0 });
+        trackProductEvent("analytics_pdf_exported", {
+          chart_count: result.charts,
+        });
       } else toast.dismiss(id);
       trackProductEvent("analytics_export_result", {
         mode: view.mode,
-        chart_count: 0,
-        status: result ? "success" : "cancelled",
+        chart_count: result.charts,
+        status: result.saved ? "success" : "cancelled",
       });
     } catch (error) {
       logger.error("Analytics export failed", error);
@@ -106,6 +113,8 @@ export function ReportExport({
         </DialogTitle>
         <DialogDescription>
           <Sensitive>{range}</Sensitive>
+          <br />
+          {t("analytics.report.pdfDesign")}
         </DialogDescription>
         <label className="flex items-center gap-2">
           <Checkbox

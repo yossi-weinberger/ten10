@@ -1,3 +1,4 @@
+import { pdfDesign } from "./report-pdf-design";
 import regularFontUrl from "/fonts/Rubik-Regular.ttf?url";
 import mediumFontUrl from "/fonts/Rubik-Medium.ttf?url";
 import { drawRtlText } from "@/lib/utils/pdf-helpers";
@@ -18,6 +19,11 @@ interface Params {
   report: Report;
   mode: Mode;
   byNote: boolean;
+  chart: "bar" | "pie";
+  paymentChart: "bar" | "pie";
+  family: "income" | "expenses";
+  more: boolean;
+  byChange: boolean;
   privateMode: boolean;
   t: (key: string) => string;
   label: (field: GroupField, key: string, group: Family) => string;
@@ -58,11 +64,12 @@ export async function generateAnalyticsPdf(p: Params) {
     doc.embedFont(medium),
   ]);
   const ink = rgb(0.09, 0.18, 0.18),
-    green = rgb(0.02, 0.34, 0.28),
-    paper = rgb(0.94, 0.97, 0.95);
+    green = rgb(0.067, 0.4, 0.41),
+    paper = rgb(0.984, 0.973, 0.94);
   const key = (name: string) => p.t("analytics.report." + name);
-  let page: PDFPage,
-    y = 0;
+  let page: PDFPage = doc.addPage([595, 842]);
+  let y = 0,
+    charts = 0;
   const generated = new Date().toLocaleString(p.language);
   function write(text: string, value = "", heading = false) {
     const font = heading ? bold : normal,
@@ -82,7 +89,7 @@ export async function generateAnalyticsPdf(p: Params) {
     lines.push(line);
     lines.forEach((s, i) => {
       if (y < (heading ? 85 : 54)) {
-        page = doc.addPage([595, 842]);
+        if (y !== 0) page = doc.addPage([595, 842]);
         y = 752;
         page.drawRectangle({
           x: 0,
@@ -90,6 +97,13 @@ export async function generateAnalyticsPdf(p: Params) {
           width: 595,
           height: 62,
           color: green,
+        });
+        page.drawRectangle({
+          x: 36,
+          y: 780,
+          width: 65,
+          height: 3,
+          color: rgb(0.95, 0.75, 0.03),
         });
         page.drawText("TEN10", {
           x: 43,
@@ -163,33 +177,30 @@ export async function generateAnalyticsPdf(p: Params) {
       y -= heading ? 29 : 21;
     });
   }
-  const { current, opening, closing, ledger, previous } = report;
+  const { current, previous } = report;
   write(p.calendar + " · " + p.range);
-  write(key("scope"));
-  if (privateMode) write(key("hidden"));
+  const main = pdfDesign(page, normal, bold, rtl, fmt, key).hero(
+    report,
+    mode,
+    y + 4,
+  );
+  y = main.bottom - 19;
+  charts += main.charts;
   if (mode === "tithe") {
-    write(key("bridge"), "", true);
-    write(key("opening"), fmt(opening.total_balance));
-    for (const l of ledger) write(key(l.key), fmt(l.amount));
-    if (report.rounding) write(key("rounding"), fmt(report.rounding));
-    write(key("change"), fmt(report.change));
-    write(key("maaser_balance"), fmt(closing.maaser_balance));
-    write(key("chomesh_balance"), fmt(closing.chomesh_balance));
-    write(key("closing"), fmt(closing.total_balance), true);
-    write(key("personal"), fmt(total(report.personal)));
-    write(key("exempt"), fmt(total(report.exempt)));
+    if (report.personal.length)
+      write(key("personal"), fmt(total(report.personal)));
+    if (report.exempt.length) write(key("exempt"), fmt(total(report.exempt)));
   } else {
-    write(key("flow"), "", true);
-    for (const name of families) write(key(name), fmt(current[name]));
-    write(key("net"), fmt(current.net), true);
     write(key("netNote"));
     if (!current.by.income.length || !current.by.expenses.length)
       write(key("incomplete"));
   }
-  const groups: readonly Family[] = mode === "tithe" ? ["donations"] : families;
+  const groups: readonly Family[] =
+    mode === "tithe"
+      ? ["donations"]
+      : [p.family, ...families.filter((g) => g !== p.family)];
   if (previous && p.previous) {
-    write(key("before"), "", true);
-    write(p.previous);
+    write(key("before") + " · " + p.previous, "", true);
     for (const group of groups)
       write(
         key(group),
@@ -197,16 +208,38 @@ export async function generateAnalyticsPdf(p: Params) {
       );
   }
   function section(field: GroupField, group: Family, title: string) {
-    write(title, fmt(current[group]), true);
     const list = grouped(current.by[group], undefined, field);
-    if (!list.length) write(key("none"));
-    list.forEach((g, i) => {
-      const name =
-        privateMode && g.key
-          ? key("item") + " " + (i + 1)
-          : p.label(field, g.key, group);
-      write(name, fmt(g.amount));
-    });
+    const name = (k: string, i: number) =>
+      privateMode && k ? key("item") + " " + (i + 1) : p.label(field, k, group);
+    if (list.length && y < 244) y = 1;
+    write(title, fmt(current[group]), true);
+    if (!list.length) {
+      write(key("none"));
+      return;
+    }
+    const pie =
+      field === "payment_method"
+        ? p.paymentChart === "pie"
+        : p.chart === "pie" && !(p.byChange && previous?.by[group].length);
+    if (current[group] > 0) {
+      y =
+        pdfDesign(page, normal, bold, rtl, fmt, key).distribution(
+          list,
+          current[group],
+          name,
+          pie,
+          y + 8,
+        ) - 10;
+      charts++;
+    }
+    if (
+      current[group] <= 0 ||
+      list.length > 5 ||
+      list.some((g, i) => name(g.key, i).length > 28)
+    ) {
+      write(key("fullDetails") + " · " + title, "", true);
+      list.forEach((g, i) => write(name(g.key, i), fmt(g.amount)));
+    }
   }
   for (const group of groups)
     section(
@@ -218,7 +251,7 @@ export async function generateAnalyticsPdf(p: Params) {
       group,
       key(group),
     );
-  if (mode === "household" && current.by.expenses.length)
+  if ((mode === "household" || p.more) && current.by.expenses.length)
     section(
       "payment_method",
       "expenses",
@@ -228,10 +261,13 @@ export async function generateAnalyticsPdf(p: Params) {
   for (const group of groups)
     write(key(group), fmt(historicalShare(current.by[group]).amount));
   write(key("postedNote"));
-  return saveOrDownloadExportedFile({
+  write(key("scope"));
+  if (privateMode) write(key("hidden"));
+  const saved = await saveOrDownloadExportedFile({
     bytes: await doc.save(),
     defaultFilename: "TEN10-" + mode + "-" + p.end + ".pdf",
     filters: [{ name: "PDF", extensions: ["pdf"] }],
     mimeType: "application/pdf",
   });
+  return { saved, charts };
 }

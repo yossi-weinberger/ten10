@@ -1,10 +1,5 @@
 import { useState } from "react";
-import {
-  CalendarClock,
-  ChevronLeft,
-  ArrowDownLeft,
-  ArrowUpRight,
-} from "lucide-react";
+import { CalendarClock, ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { addIsoDays } from "@/lib/calendar";
@@ -20,7 +15,6 @@ import { cn } from "@/lib/utils";
 import { type AnalyticsState } from "@/hooks/useAnalyticsReport";
 import { useReportLabels } from "@/hooks/useReportLabels";
 import { Amount, Sensitive, type OpenDetail } from "./report-ui";
-import { PH_SENSITIVE_PROPS } from "@/lib/analytics/posthog-masking";
 import { trackProductEvent } from "@/lib/analytics/productAnalytics";
 export function Comparison({
   report,
@@ -318,99 +312,5 @@ export function ReportFeedback() {
         </>
       )}
     </div>
-  );
-}
-export function ActivityDays({
-  report,
-  open,
-}: {
-  report: Report;
-  open: OpenDetail;
-}) {
-  const { t, date } = useReportLabels();
-  const [limit, expand] = useState(14);
-  const [measure, set] = useState<"amount" | "count">("amount");
-  const [kind, filter] = useState("all");
-  const days = new Map<string, typeof report.current.rows>();
-  for (const r of report.current.rows) {
-    if (!family(r) || (kind !== "all" && family(r) !== kind)) continue;
-    const list = days.get(r.date) ?? [];
-    list.push(r);
-    days.set(r.date, list);
-  }
-  const values = Array.from(days, ([day, rows]) => ({
-    day,
-    rows,
-    value: measure === "count" ? rows.length : total(rows),
-  }));
-  const max = values.reduce((v, r) => Math.max(v, r.value), 1);
-  return (
-    <Card className="min-w-0 rounded-2xl bg-background p-4 sm:p-6">
-      <h3 className="mb-2 text-xl font-bold">
-        {t("analytics.report.activity")}
-      </h3>
-      <div className="flex flex-wrap gap-1">
-        {["all", "income", "expenses", "donations"].map((k) => (
-          <Button
-            variant={kind === k ? "default" : "ghost"}
-            key={k}
-            size="sm"
-            aria-pressed={kind === k}
-            onClick={() => filter(k)}
-          >
-            {k === "all"
-              ? t("analytics.heatmap.typeAll")
-              : t("analytics.report." + k)}
-          </Button>
-        ))}
-      </div>
-      <div className="mt-2 flex items-center gap-2">
-        <span className="text-sm">{t("analytics.report.shade")}</span>
-        {(["amount", "count"] as const).map((k) => (
-          <Button
-            key={k}
-            aria-pressed={measure === k}
-            onClick={() => set(k)}
-            variant={k === measure ? "secondary" : "ghost"}
-            size="sm"
-          >
-            {t("analytics.report." + k)}
-          </Button>
-        ))}
-      </div>
-      {!values.length && <p className="mt-4">{t("analytics.report.none")}</p>}
-      <div className="mt-3 grid grid-cols-1 gap-1 sm:grid-cols-2">
-        {values.slice(0, limit).map(({ day, rows, value }) => (
-          <button
-            {...PH_SENSITIVE_PROPS}
-            key={day}
-            className={cn(
-              PH_SENSITIVE_PROPS.className,
-              "flex flex-wrap items-center gap-2 rounded-md border px-2 py-3 text-start text-sm hover:border-primary",
-            )}
-            onClick={() => open({ title: date(day), rows, kind: "day" })}
-          >
-            <span
-              className="size-4 rounded-sm bg-primary"
-              style={{ opacity: 0.12 + (0.88 * value) / max }}
-            />
-            <bdi>{date(day)}</bdi>{" "}
-            <span className="ms-auto">
-              {measure === "count" ? (
-                t("analytics.report.entries", { n: value })
-              ) : (
-                <Amount value={value} />
-              )}
-            </span>
-            <ChevronLeft className="size-4 ltr:rotate-180" />
-          </button>
-        ))}
-      </div>
-      {values.length > limit && (
-        <Button variant="link" onClick={() => expand(limit + 28)}>
-          {t("analytics.report.more")}
-        </Button>
-      )}
-    </Card>
   );
 }

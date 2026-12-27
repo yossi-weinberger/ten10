@@ -1,11 +1,16 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { SlidingToggleGroup } from "@/components/ui/sliding-toggle-group";
-import { useCalendarPreview, useEffectiveCalendarType } from "@/lib/calendar/calendar-preview";
+import {
+  useCalendarPreview,
+  useEffectiveCalendarType,
+} from "@/lib/calendar/calendar-preview";
 import type { CalendarType } from "@/lib/calendar";
 import { useDonationStore } from "@/lib/store";
 
-export function CalendarPreviewToggle() {
+export function CalendarPreviewToggle({
+  onChange,
+}: { onChange?: (value: CalendarType) => void } = {}) {
   const { t, i18n } = useTranslation("dashboard");
   const calendarType = useEffectiveCalendarType();
   const setPreview = useCalendarPreview((state) => state.setPreview);
@@ -30,12 +35,13 @@ export function CalendarPreviewToggle() {
   }
 
   return (
-    <SlidingToggleGroup dir={i18n.dir()}
+    <SlidingToggleGroup
+      dir={i18n.dir()}
       ariaLabel={t("dateRange.calendarLabel")}
       size="compact"
       className="w-fit"
       value={calendarType}
-      onValueChange={(value) => setPreview(value)}
+      onValueChange={onChange ?? setPreview}
       options={[
         {
           value: "gregorian" satisfies CalendarType,
