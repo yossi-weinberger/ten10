@@ -4,7 +4,7 @@ import { join } from "node:path";
 export type ListSourceFilesOptions = {
   /** Directory names to skip while walking (e.g. `__fixtures__`). */
   skipDirectories?: readonly string[];
-  /** Include `*.test.ts(x)` files. Default: false. */
+  /** Include `*.test.ts(x)` / `*.spec.ts(x)` files. Default: false. */
   includeTests?: boolean;
 };
 
@@ -15,6 +15,9 @@ export type ListSourceFilesOptions = {
  * Shared by scripts that walk `src` (i18n keys, physical-direction classes,
  * types UI-copy). Keep walkers here so each script does not grow its own copy
  * (#775 duplicated `listSourceFiles` in two scripts).
+ *
+ * When `includeTests` is false (default), skips both `.test.` and `.spec.`
+ * basenames — matching the former `collectProductionSources` exclusion.
  */
 export function listSourceFiles(
   directory: string,
@@ -27,7 +30,12 @@ export function listSourceFiles(
     if (statSync(path).isDirectory()) {
       if (!skip.has(entry)) listSourceFiles(path, options, out);
     } else if (/\.(ts|tsx)$/.test(entry)) {
-      if (!options.includeTests && entry.includes(".test.")) continue;
+      if (
+        !options.includeTests &&
+        (entry.includes(".test.") || entry.includes(".spec."))
+      ) {
+        continue;
+      }
       out.push(path.replaceAll("\\", "/"));
     }
   }
@@ -44,11 +52,13 @@ const LOCAL_WALKER_NAME_RE =
 
 /**
  * Shape of a recursive readdirSync walker that selects `.ts`/`.tsx` files.
- * Catches a future rename that avoids the alias list above without flagging
+ * Covers `function name()` and `const name = () =>` forms, plus common
+ * extension checks (`endsWith(".ts"|".tsx")`, `/\.(ts|tsx)$/`, `/\.tsx?$/`).
+ * Catches a future rename that avoids the alias list without flagging
  * unrelated helpers (json locale walkers, single-directory reads, etc.).
  */
 const LOCAL_WALKER_SHAPE_RE =
-  /function\s+(\w+)\s*\([^)]*\)(?:\s*:\s*[^{]+)?\s*\{[\s\S]{0,500}?readdirSync[\s\S]{0,500}?(?:endsWith\(\s*["']\.tsx["']\s*\)|\/\\.\(ts\|tsx\)\$\/)/g;
+  /(?:function\s+(\w+)\s*\([^)]*\)(?:\s*:\s*[^{]+)?\s*\{|const\s+(\w+)\s*=\s*\([^)]*\)\s*(?::\s*[^={\n]+)?\s*=>\s*\{)[\s\S]{0,600}?readdirSync[\s\S]{0,600}?(?:endsWith\(\s*["']\.tsx?["']\s*\)|\/\\.\(ts\|tsx\)\$\/|\/\\.tsx\?\$\/)/g;
 
 /** Files under `scripts/` that may define the shared walker (or its tests). */
 const WALKER_OWN_FILES = new Set([
@@ -66,9 +76,10 @@ export function findLocalSourceFileWalkers(source: string): string[] {
   for (const match of source.matchAll(
     new RegExp(LOCAL_WALKER_SHAPE_RE.source, "g"),
   )) {
+    const name = match[1] ?? match[2];
     // The shared helper itself matches the shape; callers exclude own files.
-    if (match[1] === "listSourceFiles") continue;
-    found.add(match[1]);
+    if (!name || name === "listSourceFiles") continue;
+    found.add(name);
   }
   return [...found];
 }

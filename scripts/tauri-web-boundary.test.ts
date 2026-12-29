@@ -6,6 +6,8 @@ import { listSourceFiles } from "./list-source-files";
 
 describe("web Tauri import boundary", () => {
   it("keeps Tauri package imports lazy in production source", () => {
+    // listSourceFiles skips `.test.` and `.spec.` by default — same production
+    // set as the former local collectProductionSources walker.
     const offenders = listSourceFiles("src").flatMap((path) => {
       const source = readFileSync(path, "utf8");
       const sourceFile = ts.createSourceFile(

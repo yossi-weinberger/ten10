@@ -108,4 +108,70 @@ function collectProductionSources(
       "collectProductionSources",
     ]);
   });
+
+  it("fails on an unknown-named walker matched by shape alone", () => {
+    // Renamed copy that avoids every alias in LOCAL_WALKER_NAME_RE.
+    const pastMistake = `
+function walkAppSources(dir: string): string[] {
+  const result: string[] = [];
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry);
+    if (statSync(full).isDirectory()) {
+      result.push(...walkAppSources(full));
+    } else if (entry.endsWith(".ts") && !entry.includes(".test.")) {
+      result.push(full);
+    }
+  }
+  return result;
+}
+`;
+    expect(findLocalSourceFileWalkers(pastMistake)).toEqual(["walkAppSources"]);
+  });
+
+  it("fails on a const-arrow walker with /\\.tsx?$/ extension check", () => {
+    const pastMistake = `
+const gatherTsx = (directory: string, out: string[] = []): string[] => {
+  for (const entry of readdirSync(directory)) {
+    const path = join(directory, entry);
+    if (statSync(path).isDirectory()) {
+      gatherTsx(path, out);
+    } else if (/\\.tsx?$/.test(entry)) {
+      out.push(path);
+    }
+  }
+  return out;
+};
+`;
+    expect(findLocalSourceFileWalkers(pastMistake)).toEqual(["gatherTsx"]);
+  });
+
+  it("does not flag unrelated readdirSync helpers (json locale walker)", () => {
+    const localeWalker = `
+export function listLocaleJsonFiles(localeDir: string): string[] {
+  return readdirSync(localeDir)
+    .filter((name) => name.endsWith(".json"))
+    .map((name) => join(localeDir, name));
+}
+`;
+    expect(findLocalSourceFileWalkers(localeWalker)).toEqual([]);
+  });
+
+  it("skips .spec. files when includeTests is false (collectProductionSources parity)", () => {
+    mkdirSync(FIXTURE_ROOT, { recursive: true });
+    writeFileSync(join(FIXTURE_ROOT, "prod.ts"), "");
+    writeFileSync(join(FIXTURE_ROOT, "prod.spec.ts"), "");
+    writeFileSync(join(FIXTURE_ROOT, "prod.test.ts"), "");
+    expect(listSourceFiles(FIXTURE_ROOT)).toEqual([
+      join(FIXTURE_ROOT, "prod.ts").replaceAll("\\", "/"),
+    ]);
+    expect(
+      listSourceFiles(FIXTURE_ROOT, { includeTests: true }).sort(),
+    ).toEqual(
+      [
+        join(FIXTURE_ROOT, "prod.spec.ts").replaceAll("\\", "/"),
+        join(FIXTURE_ROOT, "prod.test.ts").replaceAll("\\", "/"),
+        join(FIXTURE_ROOT, "prod.ts").replaceAll("\\", "/"),
+      ].sort(),
+    );
+  });
 });
