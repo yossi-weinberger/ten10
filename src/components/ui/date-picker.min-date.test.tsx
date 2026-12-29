@@ -20,6 +20,7 @@ import enTransactions from "../../../public/locales/en/transactions.json";
 import heTransactions from "../../../public/locales/he/transactions.json";
 import enDashboard from "../../../public/locales/en/dashboard.json";
 import heDashboard from "../../../public/locales/he/dashboard.json";
+import { stubMatchMedia } from "@/test/stub-match-media";
 
 const EN_REQUIRED = enTransactions.transactionForm.validation.date.required;
 const HE_REQUIRED = heTransactions.transactionForm.validation.date.required;
@@ -74,19 +75,7 @@ vi.mock("@/components/ui/CurrencyPicker", () => ({
 const initialSettings = useDonationStore.getState().settings;
 
 beforeEach(() => {
-  Object.defineProperty(window, 'matchMedia', {
-    writable: true,
-    value: vi.fn().mockImplementation(query => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    })),
-  });
+  stubMatchMedia({ desktop: false });
 });
 
 afterEach(() => {
@@ -155,6 +144,9 @@ async function typeOverField(
   }
 }
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 describe("DatePicker typed dates", () => {
   it("types 15/03/2026 character by character with auto-inserted slashes", async () => {
     useGregorian();

@@ -5,6 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { formatCurrency } from "@/lib/utils/currency";
 import { describe, expect, it, vi, beforeEach, beforeAll } from "vitest";
 import { AnalyticsPage } from "./AnalyticsPage";
+import { stubMatchMedia } from "@/test/stub-match-media";
 
 beforeAll(() => {
   Object.defineProperty(window, "localStorage", {
@@ -18,19 +19,7 @@ beforeAll(() => {
     },
     writable: true,
   });
-  Object.defineProperty(window, "matchMedia", {
-    writable: true,
-    value: vi.fn().mockImplementation((query: string) => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    })),
-  });
+  stubMatchMedia({ desktop: false });
 });
 
 vi.mock("react-i18next", () => ({
@@ -225,7 +214,6 @@ vi.mock("recharts", () => ({
     <span>{tickFormatter?.(50)}</span>
   ),
 }));
-
 describe("AnalyticsPage PostHog masking", () => {
   beforeEach(() => {
     vi.clearAllMocks();

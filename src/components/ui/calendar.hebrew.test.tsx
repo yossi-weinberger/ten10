@@ -13,6 +13,7 @@ import { DatePickerWithRange } from "@/components/ui/date-range-picker";
 import { getCalendarAdapter } from "@/lib/calendar";
 import { useDonationStore } from "@/lib/store";
 import { formatLocalDate, parseLocalDate } from "@/lib/utils/local-date";
+import { stubMatchMedia } from "@/test/stub-match-media";
 
 let language = "he";
 
@@ -122,26 +123,14 @@ beforeEach(() => {
   language = "he";
   setCalendarType("hebrew");
   
-  Object.defineProperty(window, 'matchMedia', {
-    writable: true,
-    value: vi.fn().mockImplementation(query => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    })),
-  });
+  stubMatchMedia({ desktop: false });
 });
 
 afterEach(() => {
   cleanup();
   setCalendarType("gregorian");
+  vi.unstubAllGlobals();
 });
-
 describe("Hebrew calendar grid", () => {
   it.each([
     ["he", "תשרי"],

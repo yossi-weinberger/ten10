@@ -71,7 +71,7 @@ call; drop a row once its mistake can no longer happen.
 | `src/types` holds shapes only, no UI copy or `*Labels` maps | `scripts/types-no-ui-copy.test.ts` | `npm run test:infra` |
 | AI intake/admin UI and ported primitives have no physical or Tailwind 4 classes | `scripts/ai-primitives-rtl.test.ts` | `npm run test:infra` |
 | Scripts that walk `.ts`/`.tsx` trees import `listSourceFiles` (no local readdirSync walker, including renamed copies) | `scripts/list-source-files.test.ts` via `findScriptsWithLocalWalkers` | `npm run test:infra` |
-| Tests that need a named `stubMatchMedia` / `stubDesktop` import `src/test/stub-match-media.ts` (not a local copy) | `scripts/stub-match-media-guard.test.ts` | `npm run test:infra` |
+| Tests that need a generic matchMedia stub import `src/test/stub-match-media.ts` (no local `stubMatchMedia`/`stubDesktop` or `Object.defineProperty(window, "matchMedia")`; intentional exceptions are listed in the guard) | `scripts/stub-match-media-guard.test.ts` | `npm run test:infra` |
 | Date logic works in UTC and in Asia/Jerusalem | CI matrix `Vitest (UTC)` and `Vitest (Asia/Jerusalem)` | `TZ=UTC npm run test:app`, then `TZ=Asia/Jerusalem npm run test:app` |
 | No new TypeScript or ESLint diagnostics | `scripts/diagnostic-ratchet.mjs` | `npm run typecheck`, `npm run lint:ratchet` |
 | LTR content inside Hebrew text (emails, timers, amounts with a currency sign) gets `dir="ltr"` | Judgment; QA checks it in Hebrew (#687, #691, #718) | - |

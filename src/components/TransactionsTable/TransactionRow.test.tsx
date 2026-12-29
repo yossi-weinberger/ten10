@@ -5,23 +5,11 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi, beforeAll, afterEach } from "vitest";
 import { TransactionRow } from "./TransactionRow";
 import type { TransactionForTable } from "@/types/transaction";
+import { stubMatchMedia } from "@/test/stub-match-media";
 
 beforeAll(() => {
-  Object.defineProperty(window, "matchMedia", {
-    writable: true,
-    value: vi.fn().mockImplementation((query) => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    })),
-  });
+  stubMatchMedia({ desktop: false });
 });
-
 
 vi.mock("react-i18next", () => ({
   initReactI18next: { type: "3rdParty", init: () => undefined },
@@ -81,7 +69,6 @@ const sampleTransaction: TransactionForTable = {
   created_at: "2026-11-10T00:00:00Z",
   updated_at: "2026-11-10T00:00:00Z",
 };
-
 describe("TransactionRow PostHog masking", () => {
   afterEach(() => {
     cleanup();

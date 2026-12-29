@@ -37,7 +37,6 @@ function translate(namespace: string, key: string): string {
   return typeof current === "string" ? current : key;
 }
 
-
 vi.mock("react-i18next", () => ({
   initReactI18next: { type: "3rdParty", init: () => undefined },
   useTranslation: (namespace: string = "common") => ({
@@ -52,6 +51,7 @@ vi.mock("react-i18next", () => ({
 }));
 
 import { RecurringTransactionEditModal } from "./RecurringTransactionEditModal";
+import { stubMatchMedia } from "@/test/stub-match-media";
 
 const recurringTransaction: RecurringTransaction = {
   id: "recurring-id",
@@ -84,19 +84,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   locale = "en";
-  Object.defineProperty(window, "matchMedia", {
-    writable: true,
-    value: vi.fn().mockImplementation((query: string) => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    })),
-  });
+  stubMatchMedia({ desktop: false });
 });
 
 afterEach(() => {
@@ -119,6 +107,9 @@ async function openStatusSelect(label: string) {
   await user.click(screen.getByRole("combobox", { name: label }));
 }
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 describe("RecurringTransactionEditModal status labels", () => {
   it("renders English status labels when the locale is en", async () => {
     locale = "en";

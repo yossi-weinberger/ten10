@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { InsightsSummaryRow } from "./InsightsSummaryRow";
+import { stubMatchMedia } from "@/test/stub-match-media";
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
@@ -19,19 +20,7 @@ vi.mock("@/lib/calendar/use-display-date", () => ({
 }));
 
 beforeAll(() => {
-  Object.defineProperty(window, "matchMedia", {
-    writable: true,
-    value: vi.fn().mockImplementation((query: string) => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    })),
-  });
+  stubMatchMedia({ desktop: false });
 });
 
 function renderRow(
@@ -56,7 +45,6 @@ function renderRow(
 afterEach(() => {
   cleanup();
 });
-
 describe("InsightsSummaryRow PostHog masking", () => {
   it("masks stat values and deltas, not static labels or the empty placeholder", () => {
     renderRow();

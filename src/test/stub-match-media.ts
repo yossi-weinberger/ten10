@@ -43,8 +43,8 @@ export type StubMatchMediaOptions =
 
 /**
  * Shared matchMedia stub for jsdom tests (#780 duplicated this across
- * GuideHelpSheet tests; SupportPayLink and HomeFeedbackCard later copied
- * local variants).
+ * GuideHelpSheet tests; HomeFeedbackCard later inlined Object.defineProperty).
+ * SupportPayLink keeps a local stub (SUMIT off-limits + different touch queries).
  */
 export function stubMatchMedia(options: StubMatchMediaOptions): void {
   if ("desktop" in options) {

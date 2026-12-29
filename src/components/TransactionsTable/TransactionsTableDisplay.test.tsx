@@ -8,6 +8,7 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import { MOBILE_SELECTION_CLEARANCE_CLASS } from "@/lib/responsive";
 import { decideSortMenuPlacement } from "@/components/sortMenuPlacement";
 import { TransactionsTableDisplay } from "./TransactionsTableDisplay";
+import { stubMatchMedia } from "@/test/stub-match-media";
 
 const {
   i18nDir,
@@ -95,7 +96,6 @@ vi.mock("@tanstack/react-router", () => ({
 vi.mock("@/lib/ai/flags", () => ({
   isAiIntakeEnabled: () => false,
 }));
-
 
 vi.mock("./TransactionRow", () => ({
   TransactionRow: (props: {
@@ -229,19 +229,7 @@ beforeAll(() => {
   HTMLElement.prototype.setPointerCapture = () => undefined;
   HTMLElement.prototype.releasePointerCapture = () => undefined;
   HTMLElement.prototype.scrollIntoView = () => undefined;
-  Object.defineProperty(window, "matchMedia", {
-    writable: true,
-    value: (query: string) => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addListener: () => undefined,
-      removeListener: () => undefined,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-      dispatchEvent: () => false,
-    }),
-  });
+  stubMatchMedia({ desktop: false });
 });
 
 afterEach(() => {
@@ -264,7 +252,6 @@ beforeEach(() => {
 function renderDisplay() {
   return render(<TransactionsTableDisplay />);
 }
-
 describe("TransactionsTableDisplay mobile sort", () => {
   beforeEach(() => {
     vi.mocked(useMediaQuery).mockReturnValue(true);

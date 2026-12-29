@@ -7,6 +7,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RecurringCard } from "@/lib/ai/recurring-card";
 import { RecurringDraftCard } from "./RecurringDraftCard";
+import { stubMatchMedia } from "@/test/stub-match-media";
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
@@ -66,22 +67,13 @@ function renderCard(value: RecurringCard, onChange = vi.fn(), onSave = vi.fn()) 
 
 describe("recurring draft card", () => {
   beforeEach(() => {
-    Object.defineProperty(window, 'matchMedia', {
-      writable: true,
-      value: vi.fn().mockImplementation(query => ({
-        matches: false,
-        media: query,
-        onchange: null,
-        addListener: vi.fn(),
-        removeListener: vi.fn(),
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-        dispatchEvent: vi.fn(),
-      })),
-    });
+    stubMatchMedia({ desktop: false });
   });
 
-  afterEach(() => cleanup());
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
 
   it("shows collapsed summary when complete, expandable to full form", async () => {
     const user = userEvent.setup();
