@@ -1,25 +1,19 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { listSourceFiles } from "./list-source-files";
 
 const PORTED = ["message", "bubble", "attachment", "message-scroller", "input-group", "empty", "spinner", "item", "shimmer"];
 const FORBIDDEN = /(?<![\w:-])(?:ml|mr|pl|pr|left|right)-[\w[\]./-]+|text-(?:left|right)\b|oklch\(|color-mix\(|wrap-break-word|inset-s-|ring-3\b/;
 
-function findTsxFiles(dir: string): string[] {
-  const result: string[] = [];
-  for (const entry of readdirSync(dir)) {
-    const full = join(dir, entry);
-    if (statSync(full).isDirectory()) {
-      result.push(...findTsxFiles(full));
-    } else if (entry.endsWith(".tsx") && !entry.includes(".test.")) {
-      result.push(full);
-    }
-  }
-  return result;
+/** Same file set as the former local `findTsxFiles` (tsx only, no tests). */
+function listProductionTsxFiles(directory: string): string[] {
+  return listSourceFiles(directory).filter((path) => path.endsWith(".tsx"));
 }
 
-const AI_INTAKE_FILES = findTsxFiles("src/components/ai-intake");
-const AI_ADMIN_FILES = findTsxFiles("src/components/admin").filter((file) => file.includes("Ai"));
+const AI_INTAKE_FILES = listProductionTsxFiles("src/components/ai-intake");
+const AI_ADMIN_FILES = listProductionTsxFiles("src/components/admin").filter((file) =>
+  file.includes("Ai"),
+);
 
 describe("ported AI primitives", () => {
   it.each(PORTED)("%s has no physical-direction or Tailwind 4 classes", (name) => {

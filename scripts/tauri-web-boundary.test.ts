@@ -1,34 +1,12 @@
-import {
-  readFileSync,
-  readdirSync,
-  statSync,
-} from "node:fs";
-import { join, relative } from "node:path";
+import { readFileSync } from "node:fs";
+import { relative } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
-
-function collectProductionSources(
-  directory: string,
-  sources: string[] = [],
-): string[] {
-  for (const entry of readdirSync(directory)) {
-    const path = join(directory, entry);
-    if (statSync(path).isDirectory()) {
-      collectProductionSources(path, sources);
-    } else if (
-      /\.(ts|tsx)$/.test(entry) &&
-      !entry.includes(".test.") &&
-      !entry.includes(".spec.")
-    ) {
-      sources.push(path);
-    }
-  }
-  return sources;
-}
+import { listSourceFiles } from "./list-source-files";
 
 describe("web Tauri import boundary", () => {
   it("keeps Tauri package imports lazy in production source", () => {
-    const offenders = collectProductionSources("src").flatMap((path) => {
+    const offenders = listSourceFiles("src").flatMap((path) => {
       const source = readFileSync(path, "utf8");
       const sourceFile = ts.createSourceFile(
         path,

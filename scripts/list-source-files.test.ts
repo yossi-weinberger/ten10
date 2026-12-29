@@ -62,4 +62,50 @@ function listSourceFiles(directory: string, out: string[] = []): string[] {
 `;
     expect(findLocalSourceFileWalkers(pastMistake)).toEqual(["listSourceFiles"]);
   });
+
+  it("fails on the renamed findTsxFiles walker that bypassed the #802 name guard", () => {
+    // Historical shape from scripts/ai-primitives-rtl.test.ts on main after #802.
+    const pastMistake = `
+function findTsxFiles(dir: string): string[] {
+  const result: string[] = [];
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry);
+    if (statSync(full).isDirectory()) {
+      result.push(...findTsxFiles(full));
+    } else if (entry.endsWith(".tsx") && !entry.includes(".test.")) {
+      result.push(full);
+    }
+  }
+  return result;
+}
+`;
+    expect(findLocalSourceFileWalkers(pastMistake)).toEqual(["findTsxFiles"]);
+  });
+
+  it("fails on the renamed collectProductionSources walker that bypassed the #802 name guard", () => {
+    // Historical shape from scripts/tauri-web-boundary.test.ts on main after #802.
+    const pastMistake = `
+function collectProductionSources(
+  directory: string,
+  sources: string[] = [],
+): string[] {
+  for (const entry of readdirSync(directory)) {
+    const path = join(directory, entry);
+    if (statSync(path).isDirectory()) {
+      collectProductionSources(path, sources);
+    } else if (
+      /\\.(ts|tsx)$/.test(entry) &&
+      !entry.includes(".test.") &&
+      !entry.includes(".spec.")
+    ) {
+      sources.push(path);
+    }
+  }
+  return sources;
+}
+`;
+    expect(findLocalSourceFileWalkers(pastMistake)).toEqual([
+      "collectProductionSources",
+    ]);
+  });
 });

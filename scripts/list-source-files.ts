@@ -34,9 +34,21 @@ export function listSourceFiles(
   return out;
 }
 
-/** Local walker copy: a past #775 mistake that drifted skip/`__fixtures__` rules. */
-const LOCAL_WALKER_RE =
-  /function\s+(listSourceFiles|listTypeScriptFiles)\s*\(/;
+/**
+ * Local `.ts`/`.tsx` walker copies. Named aliases cover the #775 originals and
+ * the #802 bypasses that renamed the function (`findTsxFiles`,
+ * `collectProductionSources`) so the old identifier-only guard missed them.
+ */
+const LOCAL_WALKER_NAME_RE =
+  /function\s+(listSourceFiles|listTypeScriptFiles|findTsxFiles|collectProductionSources)\s*\(/;
+
+/**
+ * Shape of a recursive readdirSync walker that selects `.ts`/`.tsx` files.
+ * Catches a future rename that avoids the alias list above without flagging
+ * unrelated helpers (json locale walkers, single-directory reads, etc.).
+ */
+const LOCAL_WALKER_SHAPE_RE =
+  /function\s+(\w+)\s*\([^)]*\)(?:\s*:\s*[^{]+)?\s*\{[\s\S]{0,500}?readdirSync[\s\S]{0,500}?(?:endsWith\(\s*["']\.tsx["']\s*\)|\/\\.\(ts\|tsx\)\$\/)/g;
 
 /** Files under `scripts/` that may define the shared walker (or its tests). */
 const WALKER_OWN_FILES = new Set([
@@ -45,9 +57,20 @@ const WALKER_OWN_FILES = new Set([
 ]);
 
 export function findLocalSourceFileWalkers(source: string): string[] {
-  return [...source.matchAll(new RegExp(LOCAL_WALKER_RE.source, "g"))].map(
-    (match) => match[1],
-  );
+  const found = new Set<string>();
+  for (const match of source.matchAll(
+    new RegExp(LOCAL_WALKER_NAME_RE.source, "g"),
+  )) {
+    found.add(match[1]);
+  }
+  for (const match of source.matchAll(
+    new RegExp(LOCAL_WALKER_SHAPE_RE.source, "g"),
+  )) {
+    // The shared helper itself matches the shape; callers exclude own files.
+    if (match[1] === "listSourceFiles") continue;
+    found.add(match[1]);
+  }
+  return [...found];
 }
 
 /**
