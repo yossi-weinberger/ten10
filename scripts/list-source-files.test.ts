@@ -62,4 +62,116 @@ function listSourceFiles(directory: string, out: string[] = []): string[] {
 `;
     expect(findLocalSourceFileWalkers(pastMistake)).toEqual(["listSourceFiles"]);
   });
+
+  it("fails on the renamed findTsxFiles walker that bypassed the #802 name guard", () => {
+    // Historical shape from scripts/ai-primitives-rtl.test.ts on main after #802.
+    const pastMistake = `
+function findTsxFiles(dir: string): string[] {
+  const result: string[] = [];
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry);
+    if (statSync(full).isDirectory()) {
+      result.push(...findTsxFiles(full));
+    } else if (entry.endsWith(".tsx") && !entry.includes(".test.")) {
+      result.push(full);
+    }
+  }
+  return result;
+}
+`;
+    expect(findLocalSourceFileWalkers(pastMistake)).toEqual(["findTsxFiles"]);
+  });
+
+  it("fails on the renamed collectProductionSources walker that bypassed the #802 name guard", () => {
+    // Historical shape from scripts/tauri-web-boundary.test.ts on main after #802.
+    const pastMistake = `
+function collectProductionSources(
+  directory: string,
+  sources: string[] = [],
+): string[] {
+  for (const entry of readdirSync(directory)) {
+    const path = join(directory, entry);
+    if (statSync(path).isDirectory()) {
+      collectProductionSources(path, sources);
+    } else if (
+      /\\.(ts|tsx)$/.test(entry) &&
+      !entry.includes(".test.") &&
+      !entry.includes(".spec.")
+    ) {
+      sources.push(path);
+    }
+  }
+  return sources;
+}
+`;
+    expect(findLocalSourceFileWalkers(pastMistake)).toEqual([
+      "collectProductionSources",
+    ]);
+  });
+
+  it("fails on an unknown-named walker matched by shape alone", () => {
+    // Renamed copy that avoids every alias in LOCAL_WALKER_NAME_RE.
+    const pastMistake = `
+function walkAppSources(dir: string): string[] {
+  const result: string[] = [];
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry);
+    if (statSync(full).isDirectory()) {
+      result.push(...walkAppSources(full));
+    } else if (entry.endsWith(".ts") && !entry.includes(".test.")) {
+      result.push(full);
+    }
+  }
+  return result;
+}
+`;
+    expect(findLocalSourceFileWalkers(pastMistake)).toEqual(["walkAppSources"]);
+  });
+
+  it("fails on a const-arrow walker with /\\.tsx?$/ extension check", () => {
+    const pastMistake = `
+const gatherTsx = (directory: string, out: string[] = []): string[] => {
+  for (const entry of readdirSync(directory)) {
+    const path = join(directory, entry);
+    if (statSync(path).isDirectory()) {
+      gatherTsx(path, out);
+    } else if (/\\.tsx?$/.test(entry)) {
+      out.push(path);
+    }
+  }
+  return out;
+};
+`;
+    expect(findLocalSourceFileWalkers(pastMistake)).toEqual(["gatherTsx"]);
+  });
+
+  it("does not flag unrelated readdirSync helpers (json locale walker)", () => {
+    const localeWalker = `
+export function listLocaleJsonFiles(localeDir: string): string[] {
+  return readdirSync(localeDir)
+    .filter((name) => name.endsWith(".json"))
+    .map((name) => join(localeDir, name));
+}
+`;
+    expect(findLocalSourceFileWalkers(localeWalker)).toEqual([]);
+  });
+
+  it("skips .spec. files when includeTests is false (collectProductionSources parity)", () => {
+    mkdirSync(FIXTURE_ROOT, { recursive: true });
+    writeFileSync(join(FIXTURE_ROOT, "prod.ts"), "");
+    writeFileSync(join(FIXTURE_ROOT, "prod.spec.ts"), "");
+    writeFileSync(join(FIXTURE_ROOT, "prod.test.ts"), "");
+    expect(listSourceFiles(FIXTURE_ROOT)).toEqual([
+      join(FIXTURE_ROOT, "prod.ts").replaceAll("\\", "/"),
+    ]);
+    expect(
+      listSourceFiles(FIXTURE_ROOT, { includeTests: true }).sort(),
+    ).toEqual(
+      [
+        join(FIXTURE_ROOT, "prod.spec.ts").replaceAll("\\", "/"),
+        join(FIXTURE_ROOT, "prod.test.ts").replaceAll("\\", "/"),
+        join(FIXTURE_ROOT, "prod.ts").replaceAll("\\", "/"),
+      ].sort(),
+    );
+  });
 });

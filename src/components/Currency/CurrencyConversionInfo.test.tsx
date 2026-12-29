@@ -3,21 +3,10 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it, vi, beforeAll } from "vitest";
 import { CurrencyConversionInfo } from "./CurrencyConversionInfo";
+import { stubMatchMedia } from "@/test/stub-match-media";
 
 beforeAll(() => {
-  Object.defineProperty(window, "matchMedia", {
-    writable: true,
-    value: vi.fn().mockImplementation((query) => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    })),
-  });
+  stubMatchMedia({ desktop: false });
 });
 
 vi.mock("react-i18next", () => ({
@@ -34,7 +23,6 @@ vi.mock("@/lib/calendar/use-display-date", () => ({
     secondary: null,
   }),
 }));
-
 describe("CurrencyConversionInfo PostHog masking", () => {
   it("applies data-ph-mask to simple amount display", () => {
     const { container } = render(

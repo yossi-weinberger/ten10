@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DatePicker } from "@/components/ui/date-picker";
 import { useDonationStore } from "@/lib/store";
 import { parseLocalDate } from "@/lib/utils/local-date";
+import { stubMatchMedia } from "@/test/stub-match-media";
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
@@ -38,19 +39,7 @@ beforeEach(() => {
   HTMLElement.prototype.releasePointerCapture = vi.fn();
   HTMLElement.prototype.hasPointerCapture = vi.fn();
   
-  Object.defineProperty(window, 'matchMedia', {
-    writable: true,
-    value: vi.fn().mockImplementation(query => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    })),
-  });
+  stubMatchMedia({ desktop: false });
 });
 
 afterEach(() => {
@@ -68,6 +57,9 @@ function useGregorian() {
   });
 }
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 describe("DatePicker mobile drawer behavior", () => {
   it("renders Drawer on mobile (max-width: 767px)", async () => {
     useGregorian();

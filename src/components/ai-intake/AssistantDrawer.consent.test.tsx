@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -11,6 +11,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { AI_BETA_TERMS_VERSION } from "@/lib/ai/beta-terms-version";
 import { claimBetaConsentRequired } from "@/lib/ai/beta-consent-required";
 import { createRef, useEffect, useState, type ReactNode } from "react";
+import { stubMatchMedia } from "@/test/stub-match-media";
 
 const mockRpc = vi.hoisted(() => vi.fn());
 const mockHandleSubmit = vi.hoisted(() => vi.fn());
@@ -135,6 +136,9 @@ vi.mock("react-dropzone", () => ({
   }),
 }));
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 describe("AssistantDrawer consent gate", () => {
   const mockOnOpenChange = vi.fn();
   const mockOnNavigate = vi.fn();
@@ -146,20 +150,7 @@ describe("AssistantDrawer consent gate", () => {
     compactViewport.value = false;
     setAssistantConsentCover(false);
     mockAuthUser = { id: "test-user-id", email: "test@example.com" };
-    Object.defineProperty(window, "matchMedia", {
-      writable: true,
-      configurable: true,
-      value: (query: string) => ({
-        matches: false,
-        media: query,
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        addListener: () => {},
-        removeListener: () => {},
-        dispatchEvent: () => false,
-        onchange: null,
-      }),
-    });
+    stubMatchMedia({ desktop: false });
     // Some cases replace supabase.rpc with a hanging promise. Put the shared mock back.
     (supabase as unknown as { rpc: typeof mockRpc }).rpc = mockRpc;
     // Reset mockRpc to default (no consent) with a proper implementation

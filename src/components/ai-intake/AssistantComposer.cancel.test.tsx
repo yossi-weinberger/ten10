@@ -8,22 +8,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nextProvider } from "react-i18next";
 import { AssistantComposer } from "./AssistantComposer";
 import i18n from "../../lib/i18n";
+import { stubMatchMedia } from "@/test/stub-match-media";
 
 beforeEach(() => {
-  Object.defineProperty(window, "matchMedia", {
-    writable: true,
-    value: vi.fn().mockImplementation((query: string) => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    })),
-  });
-
+  stubMatchMedia({ desktop: false });
   (window as typeof globalThis).ResizeObserver = class ResizeObserver {
     observe = vi.fn();
     unobserve = vi.fn();
@@ -33,8 +21,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
 });
-
 describe("AssistantComposer cancel recording", () => {
   it("idle state renders attach, voice, and send buttons in order", () => {
     const onCancelRecording = vi.fn();

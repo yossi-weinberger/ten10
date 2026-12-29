@@ -5,6 +5,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { DailyHeatmapResponse } from "@/lib/data-layer/insights.service";
 import { TransactionHeatmap } from "./TransactionHeatmap";
+import { stubMatchMedia } from "@/test/stub-match-media";
 
 vi.mock("react-i18next", () => ({
   initReactI18next: { type: "3rdParty", init: () => undefined },
@@ -20,19 +21,7 @@ vi.mock("react-i18next", () => ({
 }));
 
 beforeAll(() => {
-  Object.defineProperty(window, "matchMedia", {
-    writable: true,
-    value: vi.fn().mockImplementation((query: string) => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    })),
-  });
+  stubMatchMedia({ desktop: false });
 });
 
 const populatedDay: DailyHeatmapResponse = [
@@ -46,7 +35,6 @@ const populatedDay: DailyHeatmapResponse = [
 afterEach(() => {
   cleanup();
 });
-
 describe("TransactionHeatmap PostHog masking", () => {
   it("masks the portaled day tooltip, not the page root", async () => {
     const { container } = render(

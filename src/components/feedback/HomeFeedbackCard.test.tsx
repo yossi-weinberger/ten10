@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { stubMatchMedia } from "@/test/stub-match-media";
 import { HomeFeedbackCard } from "./HomeFeedbackCard";
 
 function renderSidebarFeedback(expanded: boolean) {
@@ -53,20 +54,13 @@ vi.mock("react-i18next", () => ({
 describe("HomeFeedbackCard sidebar trigger contrast", () => {
   beforeEach(() => {
     cleanup();
-    Object.defineProperty(window, "matchMedia", {
-      writable: true,
-      configurable: true,
-      value: vi.fn().mockImplementation((query: string) => ({
-        matches: false,
-        media: query,
-        onchange: null,
-        addListener: vi.fn(),
-        removeListener: vi.fn(),
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-        dispatchEvent: vi.fn(),
-      })),
-    });
+    // Always-false stub: TooltipProvider only needs matchMedia present.
+    stubMatchMedia({ desktop: false });
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
   });
 
   it("uses foreground text on the highlighted sidebar trigger (not accent-foreground)", async () => {

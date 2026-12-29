@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { getMaaserYearRange } from "@/lib/calendar";
 import { buildMaaserYearSummary } from "@/lib/analytics/maaser-year-summary";
 import { MaaserYearSummaryCard } from "./MaaserYearSummaryCard";
+import { stubMatchMedia } from "@/test/stub-match-media";
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
@@ -40,21 +41,8 @@ const summary = buildMaaserYearSummary({
 });
 
 beforeAll(() => {
-  Object.defineProperty(window, "matchMedia", {
-    writable: true,
-    value: vi.fn().mockImplementation((query: string) => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    })),
-  });
+  stubMatchMedia({ desktop: false });
 });
-
 describe("MaaserYearSummaryCard", () => {
   it("renders the year report and close-year banner without changing all-time copy", () => {
     const markup = renderToStaticMarkup(

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
-import { stubMatchMedia } from "./guide-help-match-media";
+import { stubMatchMedia } from "./stub-match-media";
 
-describe("GuideHelpSheet matchMedia stub", () => {
+describe("shared matchMedia stub", () => {
   it("desktop mode matches OpeningBalanceModal's min-width query", () => {
     stubMatchMedia({ desktop: true });
     expect(window.matchMedia("(min-width: 768px)").matches).toBe(true);
