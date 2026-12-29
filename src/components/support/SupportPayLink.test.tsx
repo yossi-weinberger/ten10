@@ -10,25 +10,8 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { SUPPORT_PAYMENT_URL } from "@/lib/support-payment";
+import { stubMatchMedia } from "@/test/stub-match-media";
 import { SupportPayLink } from "./SupportPayLink";
-
-function stubMatchMedia(touch: boolean) {
-  vi.stubGlobal(
-    "matchMedia",
-    vi.fn((query: string) => {
-      const matches =
-        touch && (query.includes("hover: none") || query.includes("pointer: coarse"));
-      return {
-        matches,
-        media: query,
-        onchange: null,
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-        dispatchEvent: vi.fn(),
-      } as unknown as MediaQueryList;
-    }),
-  );
-}
 
 function renderLink() {
   return render(
@@ -50,14 +33,14 @@ afterEach(() => {
 
 describe("SupportPayLink", () => {
   it("points at the SUMIT page", () => {
-    stubMatchMedia(false);
+    stubMatchMedia({ touch: false });
     renderLink();
     expect(screen.getByRole("link", { name: "Pay" })).toHaveAttribute("href", SUPPORT_PAYMENT_URL);
     expect(SUPPORT_PAYMENT_URL).toMatch(/^https:\/\/pay\.sumit\.co\.il\//);
   });
 
   it("holds the first touch tap so the tooltip can be read", async () => {
-    stubMatchMedia(true);
+    stubMatchMedia({ touch: true });
     renderLink();
     const link = screen.getByRole("link", { name: "Pay" });
 
@@ -78,7 +61,7 @@ describe("SupportPayLink", () => {
   });
 
   it("follows the link on the first click from a mouse", () => {
-    stubMatchMedia(false);
+    stubMatchMedia({ touch: false });
     renderLink();
     const link = screen.getByRole("link", { name: "Pay" });
     const click = new MouseEvent("click", { bubbles: true, cancelable: true });

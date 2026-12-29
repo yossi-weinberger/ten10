@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OpeningBalanceModal } from "@/components/settings/OpeningBalanceModal";
 import { PlatformProvider } from "@/contexts/PlatformContext";
-import { stubMatchMedia } from "./guide-help-match-media";
+import { stubMatchMedia } from "@/test/stub-match-media";
 
 vi.mock("react-i18next", () => ({
   initReactI18next: { type: "3rdParty", init: () => {} },

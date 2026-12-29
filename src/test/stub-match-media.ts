@@ -24,28 +24,29 @@ function mediaStub(matches: boolean, query: string): MatchMediaStub {
   };
 }
 
-export type GuideHelpMatchMediaOptions =
+export type StubMatchMediaOptions =
   | {
       /**
-       * focus.test / mouseclick.test: OpeningBalanceModal uses min-width:768px.
-       * `true` → desktop sheet; `false` → the nested mobile-modal stub from #780
-       * (nothing matches, including max-width).
+       * OpeningBalanceModal / sheet layout uses min-width:768px.
+       * `true` → desktop sheet; `false` → nothing matches (including max-width).
+       * Also the always-false stub some components need for TooltipProvider.
        */
       desktop: boolean;
     }
   | {
       /**
-       * fallback.test: always mobile width; `touch` also matches pointer:coarse /
-       * hover:none so the flag "?" opens as a tap tooltip.
+       * Always matches max-width:767px (mobile width). `touch` also matches
+       * pointer:coarse / hover:none so tap tooltips and hold-navigation engage.
        */
       touch: boolean;
     };
 
 /**
- * Shared matchMedia stub for GuideHelpSheet tests (#780 duplicated this in
- * fallback + focus; mouseclick had the desktop half as stubDesktop).
+ * Shared matchMedia stub for jsdom tests (#780 duplicated this across
+ * GuideHelpSheet tests; SupportPayLink and HomeFeedbackCard later copied
+ * local variants).
  */
-export function stubMatchMedia(options: GuideHelpMatchMediaOptions): void {
+export function stubMatchMedia(options: StubMatchMediaOptions): void {
   if ("desktop" in options) {
     const { desktop } = options;
     vi.stubGlobal(

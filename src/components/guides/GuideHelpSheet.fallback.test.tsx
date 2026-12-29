@@ -9,7 +9,7 @@ import { TransactionCheckboxes } from "@/components/forms/transaction-form-parts
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { PlatformProvider } from "@/contexts/PlatformContext";
 import { OpeningBalanceModal } from "@/components/settings/OpeningBalanceModal";
-import { stubMatchMedia } from "./guide-help-match-media";
+import { stubMatchMedia } from "@/test/stub-match-media";
 
 vi.mock("react-i18next", () => ({
   initReactI18next: { type: "3rdParty", init: () => {} },
