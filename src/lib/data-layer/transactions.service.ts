@@ -165,37 +165,70 @@ export async function getInitialBalanceTransaction(): Promise<Transaction | null
   return getInitialBalanceForPot(false);
 }
 
+function isUnknownTransactionCount(count: unknown): boolean {
+  return typeof count !== "number" || !Number.isFinite(count);
+}
+
+/**
+ * Counts transactions for the current user/platform.
+ * Web uses a head count query; desktop uses the Tauri count command.
+ * Throws when the underlying query fails.
+ * When `strict` is true, a non-finite count (null, undefined, NaN, Infinity)
+ * is treated as unknown and throws instead of being returned.
+ */
+async function queryTransactionsCount(strict = false): Promise<number> {
+  const currentPlatform = getPlatform();
+
+  if (currentPlatform === "desktop") {
+    const count = await invokeTauri<number>("get_transactions_count");
+    if (strict && isUnknownTransactionCount(count)) {
+      throw new Error("Transaction count is unknown");
+    }
+    return count;
+  }
+
+  if (currentPlatform === "web") {
+    const { count, error } = await supabase
+      .from("transactions")
+      .select("*", { count: "exact", head: true });
+
+    if (error) throw error;
+    if (strict && isUnknownTransactionCount(count)) {
+      throw new Error("Transaction count is unknown");
+    }
+    return count ?? 0;
+  }
+
+  return 0;
+}
+
 /**
  * Returns the number of transactions for the current user/platform.
  * Web uses a head count query; desktop uses the Tauri count command.
+ * Query failures are logged and reported as 0.
  */
 export async function getTransactionsCount(): Promise<number> {
   const currentPlatform = getPlatform();
 
-  if (currentPlatform === "desktop") {
-    try {
-      return await invokeTauri<number>("get_transactions_count");
-    } catch (error) {
+  try {
+    return await queryTransactionsCount();
+  } catch (error) {
+    if (currentPlatform === "desktop") {
       logger.error("Error counting transactions (Desktop):", error);
-      return 0;
-    }
-  }
-
-  if (currentPlatform === "web") {
-    try {
-      const { count, error } = await supabase
-        .from("transactions")
-        .select("*", { count: "exact", head: true });
-
-      if (error) throw error;
-      return count ?? 0;
-    } catch (error) {
+    } else if (currentPlatform === "web") {
       logger.error("Error counting transactions (Web):", error);
-      return 0;
     }
+    return 0;
   }
+}
 
-  return 0;
+/**
+ * Same count as {@link getTransactionsCount}, but throws on query failure
+ * or a non-finite count instead of returning 0.
+ * Used when a failed or unknown count must not look empty.
+ */
+export async function getTransactionsCountStrict(): Promise<number> {
+  return queryTransactionsCount(true);
 }
 
 /**

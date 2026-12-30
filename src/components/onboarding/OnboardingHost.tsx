@@ -11,7 +11,7 @@ import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePlatform } from "@/contexts/PlatformContext";
 import { PUBLIC_ROUTES } from "@/lib/constants";
-import { hasAnyTransaction } from "@/lib/data-layer/transactions.service";
+import { getTransactionsCountStrict } from "@/lib/data-layer/transactions.service";
 import { supabase } from "@/lib/supabaseClient";
 import { useDonationStore } from "@/lib/store";
 import {
@@ -66,6 +66,7 @@ import {
 } from "./OnboardingContext";
 
 const CURRENT_TERMS_VERSION = "v1.0";
+const TRANSACTION_PROBE_RETRY_DELAY_MS = 300;
 
 async function hasAcceptedCurrentTerms(
   platform: "web" | "desktop",
@@ -168,16 +169,70 @@ export function OnboardingHost({ children }: { children: ReactNode }) {
     if (!hasHydrated || platform === "loading" || isPublicPath) return;
 
     let cancelled = false;
-    hasAnyTransaction()
-      .then((exists) => {
-        if (!cancelled) setTransactionProbe(exists ? "has" : "empty");
-      })
-      .catch((error) => {
-        logger.error("[onboarding] Failed to count transactions:", error);
+    let probeResolved = false;
+    let probeInFlight = false;
+    let onlineReprobeUsed = false;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const applyCount = (count: number) => {
+      if (cancelled) return;
+      probeResolved = true;
+      setTransactionProbe(count > 0 ? "has" : "empty");
+    };
+
+    const waitForRetryBackoff = () =>
+      new Promise<void>((resolve) => {
+        retryTimer = setTimeout(() => {
+          retryTimer = null;
+          resolve();
+        }, TRANSACTION_PROBE_RETRY_DELAY_MS);
       });
+
+    const probeTransactions = async () => {
+      if (cancelled || probeResolved || probeInFlight) return;
+      probeInFlight = true;
+
+      try {
+        try {
+          applyCount(await getTransactionsCountStrict());
+          return;
+        } catch (firstError) {
+          logger.error("[onboarding] Failed to count transactions:", firstError);
+        }
+
+        if (cancelled) return;
+
+        await waitForRetryBackoff();
+        if (cancelled) return;
+
+        try {
+          applyCount(await getTransactionsCountStrict());
+        } catch (error) {
+          logger.error("[onboarding] Failed to count transactions:", error);
+        }
+      } finally {
+        probeInFlight = false;
+      }
+    };
+
+    const handleOnline = () => {
+      if (cancelled || probeResolved || probeInFlight || onlineReprobeUsed) {
+        return;
+      }
+      onlineReprobeUsed = true;
+      void probeTransactions();
+    };
+
+    void probeTransactions();
+    window.addEventListener("online", handleOnline);
 
     return () => {
       cancelled = true;
+      if (retryTimer !== null) {
+        clearTimeout(retryTimer);
+        retryTimer = null;
+      }
+      window.removeEventListener("online", handleOnline);
     };
   }, [hasHydrated, platform, isPublicPath, status]);
 
