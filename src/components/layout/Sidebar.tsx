@@ -256,7 +256,7 @@ export function Sidebar({
             expanded
               ? "max-w-[200px] opacity-100 flex-1"
               : "max-w-0 opacity-0 flex-none",
-            expanded ? (isRtl ? "mr-4" : "ml-4") : "mx-0"
+            expanded ? "ms-4" : "mx-0"
           )}
         >
           {children}
@@ -270,7 +270,9 @@ export function Sidebar({
         className={cn(
           "w-full z-10 overflow-hidden max-w-full",
           "transition-all duration-300",
-          "justify-start px-4",
+          "justify-start",
+          // Desktop expanded rail: drop Button gap-2 and trim px-4 to px-3 so labels keep spare width.
+          expanded && !inSheet ? "gap-0 px-3" : "px-4",
           inSheet ? "min-h-11" : "h-12",
           isActive
             ? "text-secondary-foreground hover:bg-transparent"
@@ -425,7 +427,10 @@ export function Sidebar({
               <Button
                 type="button"
                 variant="ghost"
-                className="w-full h-12 justify-start px-4 text-foreground [&_svg]:size-6"
+                className={cn(
+                  "w-full h-12 justify-start text-foreground [&_svg]:size-6",
+                  expanded && !inSheet ? "gap-0 px-3" : "px-4"
+                )}
                 onClick={() => setContactOpen(true)}
               >
                 <MessageCircleQuestionMark className="min-w-[24px] flex-shrink-0" />
