@@ -149,6 +149,12 @@ describe("OnboardingHost transaction probe", () => {
 
     renderHost();
 
+    await waitFor(() => {
+      expect(mockGetTransactionsCountStrict).toHaveBeenCalledTimes(1);
+    });
+    expect(mockGetTransactionsCountStrict).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("onboarding-welcome")).not.toBeInTheDocument();
+
     expect(await screen.findByText("onboarding-welcome")).toBeInTheDocument();
     expect(mockGetTransactionsCountStrict).toHaveBeenCalledTimes(2);
     expect(mockTrackOnboardingOffered).toHaveBeenCalledTimes(1);
@@ -189,5 +195,75 @@ describe("OnboardingHost transaction probe", () => {
     });
     expect(screen.queryByText("onboarding-welcome")).not.toBeInTheDocument();
     expect(mockTrackOnboardingOffered).not.toHaveBeenCalled();
+  });
+
+  it("re-probes once when the browser comes back online after an unresolved failure", async () => {
+    mockGetTransactionsCountStrict
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce(0);
+
+    renderHost();
+
+    await waitFor(() => {
+      expect(mockGetTransactionsCountStrict).toHaveBeenCalledTimes(2);
+    });
+    expect(screen.queryByText("onboarding-welcome")).not.toBeInTheDocument();
+    expect(mockTrackOnboardingOffered).not.toHaveBeenCalled();
+
+    window.dispatchEvent(new Event("online"));
+
+    expect(await screen.findByText("onboarding-welcome")).toBeInTheDocument();
+    expect(mockGetTransactionsCountStrict).toHaveBeenCalledTimes(3);
+    expect(mockTrackOnboardingOffered).toHaveBeenCalledTimes(1);
+
+    window.dispatchEvent(new Event("online"));
+    expect(mockGetTransactionsCountStrict).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not offer onboarding when the online re-probe still fails", async () => {
+    mockGetTransactionsCountStrict.mockRejectedValue(new Error("offline"));
+
+    renderHost();
+
+    await waitFor(() => {
+      expect(mockGetTransactionsCountStrict).toHaveBeenCalledTimes(2);
+    });
+
+    window.dispatchEvent(new Event("online"));
+
+    await waitFor(() => {
+      expect(mockGetTransactionsCountStrict).toHaveBeenCalledTimes(4);
+    });
+    expect(screen.queryByText("onboarding-welcome")).not.toBeInTheDocument();
+    expect(mockTrackOnboardingOffered).not.toHaveBeenCalled();
+  });
+
+  it("does not re-probe on online after the transaction count already resolved", async () => {
+    mockGetTransactionsCountStrict.mockResolvedValue(4);
+
+    renderHost();
+
+    await waitFor(() => {
+      expect(mockGetTransactionsCountStrict).toHaveBeenCalledTimes(1);
+    });
+
+    window.dispatchEvent(new Event("online"));
+    expect(mockGetTransactionsCountStrict).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("onboarding-welcome")).not.toBeInTheDocument();
+  });
+
+  it("removes the online listener on unmount", async () => {
+    mockGetTransactionsCountStrict.mockRejectedValue(new Error("offline"));
+
+    const { unmount } = renderHost();
+
+    await waitFor(() => {
+      expect(mockGetTransactionsCountStrict).toHaveBeenCalledTimes(2);
+    });
+
+    unmount();
+    window.dispatchEvent(new Event("online"));
+    expect(mockGetTransactionsCountStrict).toHaveBeenCalledTimes(2);
   });
 });
