@@ -21,8 +21,13 @@ vi.mock("@/lib/analytics/posthogClient", () => ({
   isPostHogSupported: () => true,
 }));
 
+const { mockGetTransactionsCountStrict } = vi.hoisted(() => ({
+  mockGetTransactionsCountStrict: vi.fn(async () => 25),
+}));
+
 vi.mock("@/lib/data-layer/transactions.service", () => ({
-  getTransactionsCount: vi.fn(async () => 25),
+  getTransactionsCountStrict: (...args: unknown[]) =>
+    mockGetTransactionsCountStrict(...args),
 }));
 
 vi.mock("@/lib/analytics/posthogSurveys", async () => {
@@ -53,6 +58,8 @@ vi.mock("react-i18next", () => ({
 describe("HomeFeedbackCard sidebar trigger contrast", () => {
   beforeEach(() => {
     cleanup();
+    mockGetTransactionsCountStrict.mockReset();
+    mockGetTransactionsCountStrict.mockResolvedValue(25);
     Object.defineProperty(window, "matchMedia", {
       writable: true,
       configurable: true,
@@ -96,5 +103,51 @@ describe("HomeFeedbackCard sidebar trigger contrast", () => {
     expect(trigger.className).toContain("text-foreground");
     expect(trigger.className).toContain("hover:text-foreground");
     expect(trigger.className).not.toMatch(/(?:^|\s)text-accent-foreground(?:\s|$)/);
+  });
+});
+
+describe("HomeFeedbackCard unknown transaction count", () => {
+  beforeEach(() => {
+    cleanup();
+    mockGetTransactionsCountStrict.mockReset();
+    Object.defineProperty(window, "matchMedia", {
+      writable: true,
+      configurable: true,
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    });
+  });
+
+  it("keeps the feedback button visible when the count is unknown", async () => {
+    mockGetTransactionsCountStrict.mockRejectedValue(
+      new Error("Transaction count is unknown"),
+    );
+
+    renderSidebarFeedback(true);
+
+    expect(
+      await screen.findByRole("button", { name: "menu.feedback" }),
+    ).toBeInTheDocument();
+  });
+
+  it("hides the feedback button when the finite count is below the threshold", async () => {
+    mockGetTransactionsCountStrict.mockResolvedValue(0);
+
+    renderSidebarFeedback(true);
+
+    await waitFor(() => {
+      expect(mockGetTransactionsCountStrict).toHaveBeenCalledTimes(1);
+    });
+    expect(
+      screen.queryByRole("button", { name: "menu.feedback" }),
+    ).not.toBeInTheDocument();
   });
 });

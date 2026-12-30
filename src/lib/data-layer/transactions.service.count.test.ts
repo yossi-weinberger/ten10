@@ -53,6 +53,7 @@ vi.mock("@/lib/tableTransactions/desktop-filtered-transactions-invoke", () => ({
 import {
   getTransactionsCount,
   getTransactionsCountStrict,
+  hasAnyTransaction,
 } from "./transactions.service";
 
 beforeEach(() => {
@@ -194,5 +195,46 @@ describe("getTransactionsCountStrict", () => {
     await expect(getTransactionsCountStrict()).rejects.toThrow(
       "Transaction count is unknown",
     );
+  });
+});
+
+describe("hasAnyTransaction", () => {
+  it("returns false when the count is 0 so the currency lock can unlock", async () => {
+    mockGetPlatform.mockReturnValue("web");
+    mockSelect.mockResolvedValue({ count: 0, error: null });
+
+    await expect(hasAnyTransaction()).resolves.toBe(false);
+  });
+
+  it("returns true when the count is greater than 0 so the currency lock stays locked", async () => {
+    mockGetPlatform.mockReturnValue("web");
+    mockSelect.mockResolvedValue({ count: 3, error: null });
+
+    await expect(hasAnyTransaction()).resolves.toBe(true);
+  });
+
+  it("returns true when the web count is NaN so an unknown count stays locked", async () => {
+    mockGetPlatform.mockReturnValue("web");
+    mockSelect.mockResolvedValue({ count: Number.NaN, error: null });
+
+    await expect(hasAnyTransaction()).resolves.toBe(true);
+  });
+
+  it("returns true when the web count is null so an unknown count stays locked", async () => {
+    mockGetPlatform.mockReturnValue("web");
+    mockSelect.mockResolvedValue({ count: null, error: null });
+
+    await expect(hasAnyTransaction()).resolves.toBe(true);
+  });
+
+  it("returns true when the count query fails so an unknown count stays locked", async () => {
+    mockGetPlatform.mockReturnValue("web");
+    mockSelect.mockResolvedValue({
+      count: null,
+      error: { message: "count failed" },
+    });
+
+    await expect(hasAnyTransaction()).resolves.toBe(true);
+    expect(mockLoggerError).toHaveBeenCalled();
   });
 });
