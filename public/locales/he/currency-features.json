@@ -9,7 +9,9 @@
       "available": "שער יציג: 1{{from}} = {{rate}}{{to}}",
       "unavailable": "אין חיבור לרשת - נא לבחור שער ידני",
       "source": "מקור: ExchangeRate-API",
-      "updatedAt": "נכון לשעה"
+      "updatedAt": "נכון לשעה",
+      "staleNotice": "שער ישן מתאריך {{date}}",
+      "staleNoticeUndated": "שער ישן"
     },
     "manualRate": {
       "label": "שער המרה",

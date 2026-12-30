@@ -9,7 +9,9 @@
       "available": "Exchange Rate: 1{{from}} = {{rate}}{{to}}",
       "unavailable": "No internet connection - please select manual rate",
       "source": "Source: ExchangeRate-API",
-      "updatedAt": "Updated at"
+      "updatedAt": "Updated at",
+      "staleNotice": "Older rate from {{date}}",
+      "staleNoticeUndated": "Older rate"
     },
     "manualRate": {
       "label": "Exchange Rate",

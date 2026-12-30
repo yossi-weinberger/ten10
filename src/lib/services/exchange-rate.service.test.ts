@@ -11,6 +11,7 @@ vi.mock("@/lib/logger", () => ({
 vi.mock("@/lib/platformManager", () => ({ getPlatform: getPlatformMock }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 
+import { formatLocalDate } from "@/lib/utils/local-date";
 import { ExchangeRateService } from "./exchange-rate.service";
 import {
   USD_ILS_MISSING_RATE_BODIES,
@@ -249,5 +250,78 @@ describe("ExchangeRateService offline and last-known rate", () => {
 
     invokeMock.mockRejectedValueOnce(new Error("db locked"));
     await expect(ExchangeRateService.fetchExchangeRate("UAH", "MXN")).resolves.toBeNull();
+  });
+});
+
+describe("ExchangeRateService.fetchExchangeRateQuote", () => {
+  it("does not mark a live provider rate as stale", async () => {
+    mockFetch({ [EXCHANGERATE_API.url]: { ok: true, body: EXCHANGERATE_API.body } });
+
+    await expect(ExchangeRateService.fetchExchangeRateQuote("USD", "ILS")).resolves.toEqual({
+      rate: 3.7124,
+      isStale: false,
+      asOf: formatLocalDate(new Date(clock)),
+    });
+  });
+
+  it("does not mark a fresh cached rate as stale", async () => {
+    mockFetch({ [EXCHANGERATE_API.url]: { ok: true, body: EXCHANGERATE_API.body } });
+    await ExchangeRateService.fetchExchangeRate("USD", "ILS");
+
+    vi.setSystemTime(clock + HOUR - 1);
+    await expect(ExchangeRateService.fetchExchangeRateQuote("USD", "ILS")).resolves.toMatchObject({
+      rate: 3.7124,
+      isStale: false,
+    });
+  });
+
+  it("marks a cached fallback rate as stale and keeps the cache date", async () => {
+    mockFetch({ [EXCHANGERATE_API.url]: { ok: true, body: EXCHANGERATE_API.body } });
+    await ExchangeRateService.fetchExchangeRate("USD", "ILS");
+
+    vi.setSystemTime(clock + 5 * HOUR);
+    mockFetch({});
+    await expect(ExchangeRateService.fetchExchangeRateQuote("USD", "ILS")).resolves.toEqual({
+      rate: 3.7124,
+      isStale: true,
+      asOf: formatLocalDate(new Date(clock)),
+    });
+  });
+
+  it("marks an offline cached fallback rate as stale", async () => {
+    mockFetch({ [EXCHANGERATE_API.url]: { ok: true, body: EXCHANGERATE_API.body } });
+    await ExchangeRateService.fetchExchangeRate("USD", "ILS");
+
+    vi.setSystemTime(clock + 2 * HOUR);
+    vi.stubGlobal("navigator", { onLine: false });
+    await expect(ExchangeRateService.fetchExchangeRateQuote("USD", "ILS")).resolves.toEqual({
+      rate: 3.7124,
+      isStale: true,
+      asOf: formatLocalDate(new Date(clock)),
+    });
+  });
+
+  it("marks a desktop DB fallback as stale and keeps the stored conversion date", async () => {
+    getPlatformMock.mockReturnValue("desktop");
+    invokeMock.mockResolvedValue({ rate: 3.55, conversion_date: "2026-10-12" });
+    mockFetch({});
+
+    await expect(ExchangeRateService.fetchExchangeRateQuote("ARS", "CHF")).resolves.toEqual({
+      rate: 3.55,
+      isStale: true,
+      asOf: "2026-10-12",
+    });
+  });
+
+  it("marks a desktop DB fallback as stale with no date when the row has none", async () => {
+    getPlatformMock.mockReturnValue("desktop");
+    invokeMock.mockResolvedValue({ rate: 4.12, conversion_date: null });
+    mockFetch({});
+
+    await expect(ExchangeRateService.fetchExchangeRateQuote("CAD", "CHF")).resolves.toEqual({
+      rate: 4.12,
+      isStale: true,
+      asOf: null,
+    });
   });
 });

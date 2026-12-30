@@ -62,6 +62,8 @@ export function CurrencyConversionInfo({
   // State for live mode
   const [liveConverted, setLiveConverted] = useState<number | null>(null);
   const [liveRate, setLiveRate] = useState<number | null>(null);
+  const [liveRateAsOf, setLiveRateAsOf] = useState<string | null>(null);
+  const [liveRateIsStale, setLiveRateIsStale] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   // Only run effect in live mode if currency differs
@@ -69,15 +71,19 @@ export function CurrencyConversionInfo({
     if (effectiveMode === "live" && currency !== defaultCurrency) {
       let isMounted = true;
       setIsLoading(true);
+      setLiveRateIsStale(false);
+      setLiveRateAsOf(null);
 
-      ExchangeRateService.fetchExchangeRate(
+      ExchangeRateService.fetchExchangeRateQuote(
         currency as CurrencyCode,
         defaultCurrency as CurrencyCode
       )
-        .then((rate) => {
-          if (isMounted && rate) {
-            setLiveRate(rate);
-            setLiveConverted(Number((amount * rate).toFixed(2)));
+        .then((quote) => {
+          if (isMounted && quote?.rate) {
+            setLiveRate(quote.rate);
+            setLiveRateIsStale(quote.isStale);
+            setLiveRateAsOf(quote.asOf);
+            setLiveConverted(Number((amount * quote.rate).toFixed(2)));
           }
         })
         .catch((err) => {
@@ -209,6 +215,21 @@ export function CurrencyConversionInfo({
             </span>
         )}
 
+        {liveRateIsStale ? (
+          <span className="text-xs text-muted-foreground ms-1">
+            {liveRateAsOf
+              ? tCurrency("conversion.autoRate.staleNotice", {
+                  date: (() => {
+                    const displayed = formatDisplayDate(liveRateAsOf, "short");
+                    return displayed.secondary
+                      ? `${displayed.primary} (${displayed.secondary})`
+                      : displayed.primary;
+                  })(),
+                })
+              : tCurrency("conversion.autoRate.staleNoticeUndated")}
+          </span>
+        ) : null}
+
         {showConversionIcon ? (
         <TooltipProvider>
           <Tooltip delayDuration={300}>
@@ -242,6 +263,22 @@ export function CurrencyConversionInfo({
                     {tCurrency("row.tooltip.rate")}:
                   </span>
                   <span className="font-medium">{liveRate?.toFixed(2) || "N/A"}</span>
+
+                  {liveRateIsStale && liveRateAsOf ? (
+                    <>
+                      <span className="text-muted-foreground">
+                        {tCurrency("row.tooltip.date")}:
+                      </span>
+                      <span className="font-medium">
+                        {(() => {
+                          const displayed = formatDisplayDate(liveRateAsOf, "short");
+                          return displayed.secondary
+                            ? `${displayed.primary} (${displayed.secondary})`
+                            : displayed.primary;
+                        })()}
+                      </span>
+                    </>
+                  ) : null}
 
                   <span className="text-muted-foreground">
                     {tCurrency("row.tooltip.source")}:
