@@ -165,18 +165,26 @@ export async function getInitialBalanceTransaction(): Promise<Transaction | null
   return getInitialBalanceForPot(false);
 }
 
+function isUnknownTransactionCount(count: unknown): boolean {
+  return typeof count !== "number" || !Number.isFinite(count);
+}
+
 /**
  * Counts transactions for the current user/platform.
  * Web uses a head count query; desktop uses the Tauri count command.
  * Throws when the underlying query fails.
- * When `strict` is true, a web response with `count === null` and no error
- * is treated as unknown and throws instead of returning 0.
+ * When `strict` is true, a non-finite count (null, undefined, NaN, Infinity)
+ * is treated as unknown and throws instead of being returned.
  */
 async function queryTransactionsCount(strict = false): Promise<number> {
   const currentPlatform = getPlatform();
 
   if (currentPlatform === "desktop") {
-    return await invokeTauri<number>("get_transactions_count");
+    const count = await invokeTauri<number>("get_transactions_count");
+    if (strict && isUnknownTransactionCount(count)) {
+      throw new Error("Transaction count is unknown");
+    }
+    return count;
   }
 
   if (currentPlatform === "web") {
@@ -185,7 +193,7 @@ async function queryTransactionsCount(strict = false): Promise<number> {
       .select("*", { count: "exact", head: true });
 
     if (error) throw error;
-    if (strict && count === null) {
+    if (strict && isUnknownTransactionCount(count)) {
       throw new Error("Transaction count is unknown");
     }
     return count ?? 0;
@@ -216,7 +224,7 @@ export async function getTransactionsCount(): Promise<number> {
 
 /**
  * Same count as {@link getTransactionsCount}, but throws on query failure
- * or a web `count === null` response instead of returning 0.
+ * or a non-finite count instead of returning 0.
  * Used when a failed or unknown count must not look empty.
  */
 export async function getTransactionsCountStrict(): Promise<number> {

@@ -91,6 +91,14 @@ describe("getTransactionsCount", () => {
     expect(mockLoggerError).not.toHaveBeenCalled();
   });
 
+  it("returns NaN when the web count is NaN without an error", async () => {
+    mockGetPlatform.mockReturnValue("web");
+    mockSelect.mockResolvedValue({ count: Number.NaN, error: null });
+
+    await expect(getTransactionsCount()).resolves.toBeNaN();
+    expect(mockLoggerError).not.toHaveBeenCalled();
+  });
+
   it("returns the desktop Tauri count on success", async () => {
     mockGetPlatform.mockReturnValue("desktop");
     mockInvokeTauri.mockResolvedValue(7);
@@ -133,6 +141,27 @@ describe("getTransactionsCountStrict", () => {
     );
   });
 
+  it("throws when the web count is NaN without an error", async () => {
+    mockGetPlatform.mockReturnValue("web");
+    mockSelect.mockResolvedValue({ count: Number.NaN, error: null });
+
+    await expect(getTransactionsCountStrict()).rejects.toThrow(
+      "Transaction count is unknown",
+    );
+  });
+
+  it("throws when the web count is Infinity without an error", async () => {
+    mockGetPlatform.mockReturnValue("web");
+    mockSelect.mockResolvedValue({
+      count: Number.POSITIVE_INFINITY,
+      error: null,
+    });
+
+    await expect(getTransactionsCountStrict()).rejects.toThrow(
+      "Transaction count is unknown",
+    );
+  });
+
   it("returns the desktop Tauri count on success", async () => {
     mockGetPlatform.mockReturnValue("desktop");
     mockInvokeTauri.mockResolvedValue(3);
@@ -147,5 +176,23 @@ describe("getTransactionsCountStrict", () => {
     mockInvokeTauri.mockRejectedValue(commandError);
 
     await expect(getTransactionsCountStrict()).rejects.toBe(commandError);
+  });
+
+  it("throws when the desktop count is NaN", async () => {
+    mockGetPlatform.mockReturnValue("desktop");
+    mockInvokeTauri.mockResolvedValue(Number.NaN);
+
+    await expect(getTransactionsCountStrict()).rejects.toThrow(
+      "Transaction count is unknown",
+    );
+  });
+
+  it("throws when the desktop count is Infinity", async () => {
+    mockGetPlatform.mockReturnValue("desktop");
+    mockInvokeTauri.mockResolvedValue(Number.POSITIVE_INFINITY);
+
+    await expect(getTransactionsCountStrict()).rejects.toThrow(
+      "Transaction count is unknown",
+    );
   });
 });
