@@ -141,6 +141,7 @@
       "noData": "אין תרומות עם נמענים בתקופה זו"
     },
     "pdfExported": "קובץ PDF הורד בהצלחה",
+    "pdfExportedPartial": "קובץ ה-PDF נשמר, אבל לא ניתן היה לכלול חלק מהגרפים.",
     "pdfGenerating": "מייצר PDF...",
     "pdfExportError": "ייצוא ה-PDF נכשל",
     "chartTypeBar": "גרף עמודות",
