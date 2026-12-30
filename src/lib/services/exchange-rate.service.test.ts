@@ -154,7 +154,7 @@ describe("ExchangeRateService.fetchExchangeRate", () => {
     await expect(ExchangeRateService.fetchExchangeRate("GBP", "CHF")).resolves.toBeNull();
     expect(calledUrls(fetchMock)).toEqual([
       "https://api.exchangerate-api.com/v4/latest/GBP",
-      "https://api.frankfurter.app/latest?from=GBP&symbols=CHF",
+      "https://api.frankfurter.dev/v1/latest?from=GBP&symbols=CHF",
       "https://www.floatrates.com/daily/gbp.json",
     ]);
     expect(invokeMock).not.toHaveBeenCalled();

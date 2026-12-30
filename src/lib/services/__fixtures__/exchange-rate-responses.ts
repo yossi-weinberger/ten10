@@ -24,7 +24,7 @@ export const USD_ILS_PROVIDER_FIXTURES: ExchangeRateProviderFixture[] = [
   },
   {
     provider: "frankfurter",
-    url: "https://api.frankfurter.app/latest?from=USD&symbols=ILS",
+    url: "https://api.frankfurter.dev/v1/latest?from=USD&symbols=ILS",
     body: { amount: 1.0, base: "USD", date: "2026-10-16", rates: { ILS: 3.71234 } },
     expectedRate: 3.7123,
   },
