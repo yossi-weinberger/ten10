@@ -30,7 +30,7 @@ export const EXCHANGE_RATE_PROVIDERS: readonly ExchangeRateProvider[] = [
   },
   {
     name: "frankfurter",
-    buildUrl: (from, to) => `https://api.frankfurter.app/latest?from=${from}&symbols=${to}`,
+    buildUrl: (from, to) => `https://api.frankfurter.dev/v1/latest?from=${from}&symbols=${to}`,
     parseRate: (data: unknown, _from, to) => {
       const d = data as { rates?: Record<string, number> };
       return d.rates?.[to] ?? null;
