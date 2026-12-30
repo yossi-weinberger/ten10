@@ -13,11 +13,15 @@ import { Label } from "@/components/ui/label";
 import { Wifi, PenTool, RefreshCw, Globe } from "lucide-react";
 import { formatCurrency } from "@/lib/utils/currency";
 import { CURRENCIES, CurrencyCode } from "@/lib/currencies";
-import { ExchangeRateService } from "@/lib/services/exchange-rate.service";
+import {
+  ExchangeRateService,
+  type ExchangeRateQuote,
+} from "@/lib/services/exchange-rate.service";
 import { useDonationStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import { getCurrentLocalDate } from "@/lib/utils/local-date";
+import { useDisplayDate } from "@/lib/calendar/use-display-date";
 
 interface CurrencyConversionSectionProps {
   form: UseFormReturn<TransactionFormValues>;
@@ -36,8 +40,10 @@ export function CurrencyConversionSection({
   const { t, i18n } = useTranslation("currency-features");
   const [isOnline, setIsOnline] = useState(() => navigator.onLine); // Initialize synchronously
   const [autoRate, setAutoRate] = useState<number | null>(null);
+  const [rateQuote, setRateQuote] = useState<ExchangeRateQuote | null>(null);
   const [loadingRate, setLoadingRate] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const formatDisplayDate = useDisplayDate();
 
   const defaultCurrency = useDonationStore((state) => state.settings.defaultCurrency);
   const defaultCurrencySymbol = CURRENCIES.find((c) => c.code === defaultCurrency)?.symbol || defaultCurrency;
@@ -65,17 +71,23 @@ export function CurrencyConversionSection({
     // Only fetch if currencies are valid and different
     if (selectedCurrency && defaultCurrency && selectedCurrency !== defaultCurrency) {
       setLoadingRate(true);
-      ExchangeRateService.fetchExchangeRate(selectedCurrency as CurrencyCode, defaultCurrency as CurrencyCode)
-        .then((rate) => {
+      setRateQuote(null);
+      ExchangeRateService.fetchExchangeRateQuote(selectedCurrency as CurrencyCode, defaultCurrency as CurrencyCode)
+        .then((quote) => {
+          const rate = quote?.rate ?? null;
           setAutoRate(rate);
-          if (rate) {
-              setLastUpdated(new Date());
+          setRateQuote(quote);
+          if (quote && rate) {
+              setLastUpdated(quote.isStale ? null : new Date());
               // Use current value of rateSource from closure, which is fine as this effect runs on currency change
               const currentRateSource = form.getValues("rate_source");
               // If source is auto or not set, use this rate
               if (!currentRateSource || currentRateSource === 'auto') {
                 form.setValue('conversion_rate', rate);
-                form.setValue('conversion_date', getCurrentLocalDate());
+                form.setValue(
+                  'conversion_date',
+                  quote.isStale && quote.asOf ? quote.asOf : getCurrentLocalDate(),
+                );
                 form.setValue('rate_source', 'auto');
               }
           }
@@ -138,7 +150,12 @@ export function CurrencyConversionSection({
                         field.onChange(tab.id);
                         if (tab.id === 'auto' && autoRate) {
                             form.setValue('conversion_rate', autoRate);
-                            form.setValue('conversion_date', getCurrentLocalDate());
+                            form.setValue(
+                              'conversion_date',
+                              rateQuote?.isStale && rateQuote.asOf
+                                ? rateQuote.asOf
+                                : getCurrentLocalDate(),
+                            );
                         }
                     }}
                     className={cn(
@@ -164,8 +181,8 @@ export function CurrencyConversionSection({
         />
       </div>
 
-      {/* Input & Info Container - Fixed Height */}
-      <div className="flex flex-col justify-start h-[80px]"> 
+      {/* Input & Info Container */}
+      <div className="flex flex-col justify-start min-h-[80px]"> 
         <div className="relative max-w-[240px] mx-auto w-full">
             <FormField
                 control={form.control}
@@ -212,20 +229,32 @@ export function CurrencyConversionSection({
             />
         </div>
 
-        {/* Info / Status Line - Absolute positioning or fixed height container below input */}
-        <div className="mt-3 flex justify-center h-5">
+        {/* Info / Status Line */}
+        <div className="mt-3 flex flex-col items-center gap-1 min-h-5">
             {rateSource === 'auto' && autoRate && (
                 <div className="flex justify-center items-center gap-2 text-[10px] sm:text-xs animate-in fade-in slide-in-from-top-1 duration-300">
                     <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-500 bg-emerald-50 dark:bg-emerald-950/30 px-2 py-0.5 rounded-full border border-emerald-100 dark:border-emerald-900/50">
                         <Globe className="h-3 w-3" />
                         <span>{t("conversion.autoRate.source")}</span> 
                     </div>
-                    {lastUpdated && (
+                    {lastUpdated && !rateQuote?.isStale && (
                         <span className="text-muted-foreground whitespace-nowrap">
                             {t("conversion.autoRate.updatedAt")} {lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </span>
                     )}
                 </div>
+            )}
+            {rateSource === 'auto' && rateQuote?.isStale && rateQuote.asOf && (
+                <p className="text-center text-xs text-muted-foreground px-1">
+                    {t("conversion.autoRate.staleNotice", {
+                      date: (() => {
+                        const displayed = formatDisplayDate(rateQuote.asOf, "short");
+                        return displayed.secondary
+                          ? `${displayed.primary} (${displayed.secondary})`
+                          : displayed.primary;
+                      })(),
+                    })}
+                </p>
             )}
         </div>
       </div>
