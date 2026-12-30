@@ -22,7 +22,7 @@ vi.mock("@/lib/analytics/posthogClient", () => ({
 }));
 
 const { mockGetTransactionsCountStrict } = vi.hoisted(() => ({
-  mockGetTransactionsCountStrict: vi.fn(async () => 25),
+  mockGetTransactionsCountStrict: vi.fn(),
 }));
 
 vi.mock("@/lib/data-layer/transactions.service", () => ({
