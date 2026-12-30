@@ -271,8 +271,9 @@ export function Sidebar({
           "w-full z-10 overflow-hidden max-w-full",
           "transition-all duration-300",
           "justify-start",
-          // Desktop expanded rail: drop Button gap-2 and trim px-4 to px-3 so labels keep spare width.
-          expanded && !inSheet ? "gap-0 px-3" : "px-4",
+          // Expanded desktop rail and the mobile drawer: drop Button gap-2 and trim
+          // px-4 to px-3 so labels keep spare width. The collapsed rail stays px-4.
+          expanded ? "gap-0 px-3" : "px-4",
           inSheet ? "min-h-11" : "h-12",
           isActive
             ? "text-secondary-foreground hover:bg-transparent"
@@ -429,7 +430,7 @@ export function Sidebar({
                 variant="ghost"
                 className={cn(
                   "w-full h-12 justify-start text-foreground [&_svg]:size-6",
-                  expanded && !inSheet ? "gap-0 px-3" : "px-4"
+                  expanded ? "gap-0 px-3" : "px-4"
                 )}
                 onClick={() => setContactOpen(true)}
               >
