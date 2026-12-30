@@ -7,6 +7,7 @@ import { ContactModal } from "@/components/features/contact";
 // import { getVersion } from '@tauri-apps/api/app'
 // import { platform as getOsPlatform } from '@tauri-apps/api/os'
 import { getDesktopClientInfo } from "@/lib/data-layer/contact.service";
+import { copyTextToClipboard } from "@/lib/copy-to-clipboard";
 import {
   Dialog,
   DialogContent,
@@ -48,8 +49,7 @@ export function ContactDialog({ open, onOpenChange }: { open: boolean; onOpenCha
 
   const copyToClipboard = async (text: string, type: string) => {
     try {
-      const { invoke } = await import("@tauri-apps/api/core");
-      await invoke("copy_to_clipboard", { text });
+      await copyTextToClipboard(text);
       toast.success(t(`desktop.copySuccess.${type}`));
     } catch (error) {
       console.error("Failed to copy to clipboard:", error);
