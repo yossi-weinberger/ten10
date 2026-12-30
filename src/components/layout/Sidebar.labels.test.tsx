@@ -113,14 +113,15 @@ describe("Sidebar nav label spacing", () => {
     expect(navControlFor("menu.contact")).toHaveClass("px-4");
   });
 
-  it("keeps the default gap in the mobile sheet", () => {
+  it("gives the mobile drawer the same spare-width spacing", () => {
     renderSidebar({ expanded: true, inSheet: true });
 
-    expect(navControlFor("menu.addTransaction")).not.toHaveClass("gap-0");
-    expect(navControlFor("menu.addTransaction")).toHaveClass("px-4");
-    expect(navControlFor("menu.supportUs")).not.toHaveClass("gap-0");
-    expect(navControlFor("menu.supportUs")).toHaveClass("px-4");
-    expect(navControlFor("menu.contact")).not.toHaveClass("gap-0");
-    expect(navControlFor("menu.contact")).toHaveClass("px-4");
+    expect(navControlFor("menu.addTransaction")).toHaveClass("gap-0", "px-3");
+    expect(navControlFor("menu.addTransaction")).not.toHaveClass("px-4");
+    expect(navControlFor("menu.supportUs")).toHaveClass("gap-0", "px-3");
+    expect(navControlFor("menu.contact")).toHaveClass("gap-0", "px-3");
+    expect(screen.getByText("menu.addTransaction")).toHaveClass("ms-4");
+    expect(screen.getByText("menu.supportUs")).toHaveClass("ms-4");
+    expect(screen.getByText("menu.contact")).toHaveClass("ms-4");
   });
 });
