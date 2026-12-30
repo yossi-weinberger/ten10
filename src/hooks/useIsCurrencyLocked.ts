@@ -9,7 +9,7 @@ import { useShallow } from "zustand/react/shallow";
  * Works for both Web and Desktop platforms.
  */
 export function useIsCurrencyLocked() {
-  const [isLocked, setIsLocked] = useState(false);
+  const [isLocked, setIsLocked] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
 
   // Subscribe to store changes that indicate transaction activity
@@ -45,10 +45,9 @@ export function useIsCurrencyLocked() {
         }
       } catch (error) {
         console.error("Failed to check transaction status from DB:", error);
-        // On error, default to safe (false? or true to prevent damage?)
-        // False is safer for UX to avoid locking users out due to errors.
+        // Unknown transaction state must keep the currency setting locked.
         if (isMounted) {
-            setIsLocked(false);
+            setIsLocked(true);
         }
       } finally {
         if (isMounted) {

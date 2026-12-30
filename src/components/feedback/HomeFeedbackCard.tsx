@@ -15,7 +15,7 @@ import {
   markHomeFeedbackSeenLocally,
   submitHomeFeedback,
 } from "@/lib/analytics/posthogSurveys";
-import { getTransactionsCount } from "@/lib/data-layer/transactions.service";
+import { getTransactionsCountStrict } from "@/lib/data-layer/transactions.service";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -80,11 +80,18 @@ export function HomeFeedbackCard({
     }
 
     let cancelled = false;
-    void getTransactionsCount().then((count) => {
-      if (!cancelled) {
-        setHasEnoughTransactions(count > FEEDBACK_MIN_TRANSACTIONS);
-      }
-    });
+    void getTransactionsCountStrict()
+      .then((count) => {
+        if (!cancelled) {
+          setHasEnoughTransactions(count > FEEDBACK_MIN_TRANSACTIONS);
+        }
+      })
+      .catch(() => {
+        // Unknown count must not hide the feedback button.
+        if (!cancelled) {
+          setHasEnoughTransactions(true);
+        }
+      });
 
     return () => {
       cancelled = true;
