@@ -17,7 +17,10 @@ import {
 } from "@/components/ui/sheet";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Sidebar } from "./Sidebar";
-import { focusMobileNavSheetOnOpen } from "./mobileNavSheetFocus";
+import {
+  focusMobileNavSheetOnOpen,
+  mobileNavSheetCloseFocusClassName,
+} from "./mobileNavSheetFocus";
 
 vi.mock("@tanstack/react-router", () => ({
   Link: ({
@@ -99,7 +102,11 @@ function MobileNavSheet() {
             <Menu className="h-6 w-6" />
           </Button>
         </SheetTrigger>
-        <SheetContent side="left" onOpenAutoFocus={focusMobileNavSheetOnOpen}>
+        <SheetContent
+          side="left"
+          className={mobileNavSheetCloseFocusClassName}
+          onOpenAutoFocus={focusMobileNavSheetOnOpen}
+        >
           <SheetHeader>
             <SheetTitle className="sr-only">sheet.title</SheetTitle>
             <SheetDescription className="sr-only">sheet.description</SheetDescription>
@@ -123,6 +130,9 @@ describe("mobile nav sheet initial focus", () => {
       expect(closeButton).toHaveFocus();
     });
     expect(screen.getByRole("button", { name: "menu.contact" })).not.toHaveFocus();
+    expect(closeButton.parentElement).toHaveClass(
+      "[&>button:focus:not(:focus-visible)]:ring-0",
+    );
   });
 
   it("returns focus to the menu button after Escape", async () => {
