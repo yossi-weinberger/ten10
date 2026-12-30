@@ -234,9 +234,16 @@ export async function getTransactionsCountStrict(): Promise<number> {
 /**
  * Checks if there are ANY transactions in the database.
  * Useful for determining if currency settings should be locked.
+ * A failed or non-finite count is treated as present so the currency lock
+ * stays closed when the real count is unknown.
  */
 export async function hasAnyTransaction(): Promise<boolean> {
-  return (await getTransactionsCount()) > 0;
+  try {
+    return (await getTransactionsCountStrict()) > 0;
+  } catch (error) {
+    logger.error("Error checking for transactions:", error);
+    return true;
+  }
 }
 
 /**
