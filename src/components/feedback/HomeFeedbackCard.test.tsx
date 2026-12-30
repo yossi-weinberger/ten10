@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { HomeFeedbackCard } from "./HomeFeedbackCard";
 
@@ -120,15 +119,14 @@ describe("HomeFeedbackCard success check contrast", () => {
   });
 
   it("uses foreground text on the success check icon (not accent-foreground)", async () => {
-    const user = userEvent.setup();
     renderSidebarFeedback(true);
 
     const trigger = await waitFor(() =>
       screen.getByRole("button", { name: "menu.feedback" })
     );
-    await user.click(trigger);
+    fireEvent.click(trigger);
 
-    await user.click(
+    fireEvent.click(
       await screen.findByRole("button", {
         name: "feedback.sources.friend_family",
       })
@@ -136,10 +134,10 @@ describe("HomeFeedbackCard success check contrast", () => {
 
     // Satisfaction and recommend both render 1–5; pick the first of each pair.
     const fives = await screen.findAllByRole("button", { name: "5" });
-    await user.click(fives[0]);
-    await user.click(fives[1]);
+    fireEvent.click(fives[0]);
+    fireEvent.click(fives[1]);
 
-    await user.click(screen.getByRole("button", { name: "feedback.submit" }));
+    fireEvent.click(screen.getByRole("button", { name: "feedback.submit" }));
 
     const thanks = await screen.findByText("feedback.thanks");
     const status = thanks.closest("[role='status']");
