@@ -276,8 +276,10 @@ export function HomeFeedbackCard({
                   aria-hidden
                 />
                 <span className="relative flex h-14 w-14 items-center justify-center rounded-full bg-accent/15 ring-1 ring-inset ring-accent/40">
+                  {/* Use text-foreground (not accent-foreground): accent-foreground is near-black
+                      for solid gold fills, so it disappears on the translucent accent tint in dark mode. */}
                   <Check
-                    className="h-7 w-7 text-accent-foreground"
+                    className="h-7 w-7 text-foreground"
                     strokeWidth={2.5}
                     aria-hidden
                   />
