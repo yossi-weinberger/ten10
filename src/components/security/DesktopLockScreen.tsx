@@ -14,6 +14,7 @@ import {
 import { validatePasswordPair } from "@/lib/security/appLockPasswordSchema";
 import { clearAllData } from "@/lib/data-layer";
 import { AuthLayout } from "@/components/layout/AuthLayout";
+import { copyTextToClipboard } from "@/lib/copy-to-clipboard";
 import { logger } from "@/lib/logger";
 import { toast } from "sonner";
 import AppLoader from "@/components/layout/AppLoader";
@@ -99,6 +100,17 @@ export function DesktopLockScreen({
     setPassword("");
     setConfirmPassword("");
     onUnlocked();
+  }
+
+  async function handleCopyRecoveryKey() {
+    try {
+      await copyTextToClipboard(displayRecoveryKey);
+      setRecoveryKeyCopiedFeedback(true);
+      toast.success(t("keyCopied"));
+      setTimeout(() => setRecoveryKeyCopiedFeedback(false), 2000);
+    } catch {
+      toast.error(t("contact:desktop.copyError"));
+    }
   }
 
   async function handleRecoverWithKey() {
@@ -193,11 +205,8 @@ export function DesktopLockScreen({
             <Button
               variant="secondary"
               className={formButtonClass}
-              onClick={async () => {
-                await navigator.clipboard.writeText(displayRecoveryKey);
-                setRecoveryKeyCopiedFeedback(true);
-                toast.success(t("keyCopied"));
-                setTimeout(() => setRecoveryKeyCopiedFeedback(false), 2000);
+              onClick={() => {
+                void handleCopyRecoveryKey();
               }}
             >
               {recoveryKeyCopiedFeedback ? t("keyCopied") : t("copyKey")}
