@@ -141,6 +141,7 @@
       "noData": "No donations with recipients in this period"
     },
     "pdfExported": "PDF file downloaded successfully",
+    "pdfExportedPartial": "PDF saved, but some charts couldn't be included.",
     "pdfGenerating": "Generating PDF...",
     "pdfExportError": "Failed to export PDF",
     "chartTypeBar": "Bar chart",

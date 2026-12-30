@@ -212,7 +212,7 @@ export function AnalyticsPage() {
         }
       }
 
-      const saved = await generateAnalyticsPdf({
+      const exportResult = await generateAnalyticsPdf({
         categoryData,
         paymentMethodData,
         recipientsData,
@@ -229,8 +229,12 @@ export function AnalyticsPage() {
         textInsights: pdfInsights,
       });
 
-      if (saved) {
-        toast.success(t("analytics.pdfExported"), { id: toastId });
+      if (exportResult.saved) {
+        if (exportResult.failedChartCount > 0) {
+          toast.warning(t("analytics.pdfExportedPartial"), { id: toastId });
+        } else {
+          toast.success(t("analytics.pdfExported"), { id: toastId });
+        }
         trackProductEvent("analytics_pdf_exported", {
           is_all_time: isAllTime,
           chart_count: 4,

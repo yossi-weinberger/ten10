@@ -7,6 +7,7 @@ import { CategoryBreakdownResponse } from "@/lib/data-layer/insights.service";
 import { PaymentMethodBreakdownResponse } from "@/lib/data-layer/insights.service";
 import { DonationRecipientsResponse } from "@/lib/data-layer/insights.service";
 import { RecurringTransaction } from "@/types/transaction";
+import type { PDFDocument, PDFImage } from "pdf-lib";
 
 export interface AnalyticsPdfParams {
   categoryData: CategoryBreakdownResponse;
@@ -25,19 +26,62 @@ export interface AnalyticsPdfParams {
   textInsights?: string[];
 }
 
+export interface AnalyticsPdfExportResult {
+  /** `false` when the user cancels the desktop save dialog. */
+  saved: boolean;
+  /**
+   * Charts whose DOM node was on the page but could not be captured or embedded.
+   * Missing chart elements are not counted.
+   */
+  failedChartCount: number;
+}
+
+type ChartCaptureResult =
+  | { status: "absent" }
+  | { status: "captured"; dataUrl: string }
+  | { status: "failed" };
+
 async function captureChart(
   toPng: (el: HTMLElement, opts: object) => Promise<string>,
   id: string
-): Promise<string | null> {
+): Promise<ChartCaptureResult> {
   const el = document.getElementById(id);
-  if (!el) return null;
+  if (!el) return { status: "absent" };
   const opts = { pixelRatio: 2, backgroundColor: "#ffffff", cacheBust: true };
   await toPng(el, opts).catch(() => {});
-  return toPng(el, opts).catch(() => null);
+  const dataUrl = await toPng(el, opts).catch(() => null);
+  if (!dataUrl) return { status: "failed" };
+  return { status: "captured", dataUrl };
 }
 
-/** Returns `false` when the user cancels the desktop save dialog, `true` once the file is written/downloaded. */
-export async function generateAnalyticsPdf(params: AnalyticsPdfParams): Promise<boolean> {
+async function embedCapturedChart(
+  pdfDoc: PDFDocument,
+  capture: ChartCaptureResult
+): Promise<{ image: PDFImage | null; failed: boolean }> {
+  switch (capture.status) {
+    case "absent":
+      return { image: null, failed: false };
+    case "failed":
+      return { image: null, failed: true };
+    case "captured": {
+      const image = await pdfDoc.embedPng(capture.dataUrl).catch(() => null);
+      return { image, failed: image == null };
+    }
+    default: {
+      const exhaustive: never = capture;
+      return exhaustive;
+    }
+  }
+}
+
+/**
+ * Builds and saves the analytics PDF.
+ * `saved` is `false` when the user cancels the desktop save dialog.
+ * `failedChartCount` is the number of on-page charts that failed to capture or embed.
+ */
+export async function generateAnalyticsPdf(
+  params: AnalyticsPdfParams
+): Promise<AnalyticsPdfExportResult> {
   const {
     categoryData, paymentMethodData, recipientsData,
     activeRecurring, recurringTotals,
@@ -58,7 +102,7 @@ export async function generateAnalyticsPdf(params: AnalyticsPdfParams): Promise<
   const fontkit         = (await import("@pdf-lib/fontkit")).default;
   const { formatCurrency } = await import("@/lib/utils/currency");
 
-  const [catPng, paymentPng, donationsPng] = await Promise.all([
+  const [catCapture, paymentCapture, donationsCapture] = await Promise.all([
     captureChart(toPng, "pdf-chart-categories"),
     captureChart(toPng, "pdf-chart-payment"),
     captureChart(toPng, "pdf-chart-donations"),
@@ -74,11 +118,17 @@ export async function generateAnalyticsPdf(params: AnalyticsPdfParams): Promise<
   const regularFont = await pdfDoc.embedFont(regularFontBytes);
   const boldFont    = await pdfDoc.embedFont(mediumFontBytes);
 
-  const [catImg, paymentImg, donationsImg] = await Promise.all([
-    catPng     ? pdfDoc.embedPng(catPng).catch(() => null)     : null,
-    paymentPng ? pdfDoc.embedPng(paymentPng).catch(() => null) : null,
-    donationsPng ? pdfDoc.embedPng(donationsPng).catch(() => null) : null,
+  const [catEmbed, paymentEmbed, donationsEmbed] = await Promise.all([
+    embedCapturedChart(pdfDoc, catCapture),
+    embedCapturedChart(pdfDoc, paymentCapture),
+    embedCapturedChart(pdfDoc, donationsCapture),
   ]);
+  const catImg = catEmbed.image;
+  const paymentImg = paymentEmbed.image;
+  const donationsImg = donationsEmbed.image;
+  const failedChartCount = [catEmbed, paymentEmbed, donationsEmbed].filter(
+    (embed) => embed.failed
+  ).length;
 
   let logoImage: Awaited<ReturnType<typeof pdfDoc.embedPng>> | null = null;
   try {
@@ -402,9 +452,9 @@ export async function generateAnalyticsPdf(params: AnalyticsPdfParams): Promise<
     const { save }      = await import("@tauri-apps/plugin-dialog");
     const { writeFile } = await import("@tauri-apps/plugin-fs");
     const savePath = await save({ defaultPath: filename, filters: [{ name: "PDF", extensions: ["pdf"] }] });
-    if (!savePath) return false;
+    if (!savePath) return { saved: false, failedChartCount };
     await writeFile(savePath, pdfBytes);
-    return true;
+    return { saved: true, failedChartCount };
   }
 
   const blob = new Blob([pdfBytes as BlobPart], { type: "application/pdf" });
@@ -415,7 +465,7 @@ export async function generateAnalyticsPdf(params: AnalyticsPdfParams): Promise<
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(link.href);
-  return true;
+  return { saved: true, failedChartCount };
 }
 
 export function computeRecurringTotals(activeRecurring: RecurringTransaction[]): {

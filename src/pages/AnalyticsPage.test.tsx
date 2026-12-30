@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 
-import { render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { formatCurrency } from "@/lib/utils/currency";
-import { describe, expect, it, vi, beforeEach, beforeAll } from "vitest";
+import { describe, expect, it, vi, beforeEach, beforeAll, afterEach } from "vitest";
+import { toast } from "sonner";
+import { generateAnalyticsPdf } from "@/lib/analytics/export-pdf";
 import { AnalyticsPage } from "./AnalyticsPage";
 
 beforeAll(() => {
@@ -190,6 +192,16 @@ vi.mock("@/lib/analytics/productAnalytics", () => ({
   trackProductEvent: vi.fn(),
 }));
 
+vi.mock("sonner", () => ({
+  toast: {
+    loading: vi.fn(() => "pdf-toast"),
+    success: vi.fn(),
+    warning: vi.fn(),
+    error: vi.fn(),
+    dismiss: vi.fn(),
+  },
+}));
+
 vi.mock("@/lib/analytics/export-pdf", () => ({
   generateAnalyticsPdf: vi.fn(),
   computeRecurringTotals: vi.fn(() => ({ expenses: 0, income: 0, donations: 0 })),
@@ -231,6 +243,10 @@ describe("AnalyticsPage PostHog masking", () => {
     vi.clearAllMocks();
   });
 
+  afterEach(() => {
+    cleanup();
+  });
+
   it("masks personal values without masking the page chrome", () => {
     render(
       <TooltipProvider>
@@ -270,5 +286,61 @@ describe("AnalyticsPage PostHog masking", () => {
     expect(chartMask?.classList.contains("ph-mask")).toBe(true);
     expect(chartMask?.classList.contains("ph-sensitive")).toBe(true);
     expect(chartMask?.contains(categoryName)).toBe(true);
+  });
+});
+
+describe("AnalyticsPage PDF export toasts", () => {
+  const generateAnalyticsPdfMock = vi.mocked(generateAnalyticsPdf);
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  async function exportPdf() {
+    render(
+      <TooltipProvider>
+        <AnalyticsPage />
+      </TooltipProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "analytics.exportPdf" }));
+  }
+
+  it("shows the success toast when every chart is included", async () => {
+    generateAnalyticsPdfMock.mockResolvedValue({ saved: true, failedChartCount: 0 });
+
+    await exportPdf();
+
+    await waitFor(() => {
+      expect(toast.success).toHaveBeenCalledWith("analytics.pdfExported", { id: "pdf-toast" });
+    });
+    expect(toast.warning).not.toHaveBeenCalled();
+    expect(toast.dismiss).not.toHaveBeenCalled();
+  });
+
+  it("shows a warning toast when the PDF is saved but a chart failed", async () => {
+    generateAnalyticsPdfMock.mockResolvedValue({ saved: true, failedChartCount: 1 });
+
+    await exportPdf();
+
+    await waitFor(() => {
+      expect(toast.warning).toHaveBeenCalledWith("analytics.pdfExportedPartial", { id: "pdf-toast" });
+    });
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it("dismisses the loading toast and skips success when the save dialog is cancelled", async () => {
+    generateAnalyticsPdfMock.mockResolvedValue({ saved: false, failedChartCount: 0 });
+
+    await exportPdf();
+
+    await waitFor(() => {
+      expect(toast.dismiss).toHaveBeenCalledWith("pdf-toast");
+    });
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(toast.warning).not.toHaveBeenCalled();
   });
 });
