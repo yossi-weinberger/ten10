@@ -1118,12 +1118,18 @@ pub async fn add_transaction(
     Ok(())
 }
 
+#[derive(Serialize)]
+pub struct LastKnownRate {
+    pub rate: f64,
+    pub conversion_date: Option<String>,
+}
+
 #[tauri::command]
 pub fn get_last_known_rate(
     db_state: State<'_, DbState>,
     from_currency: String,
     to_currency: String,
-) -> std::result::Result<Option<f64>, String> {
+) -> std::result::Result<Option<LastKnownRate>, String> {
     let conn_guard = db_state.0.lock().map_err(|e| e.to_string())?;
     let conn = &*conn_guard;
 
@@ -1131,9 +1137,10 @@ pub fn get_last_known_rate(
     // The `transactions` table has `original_currency` and `currency` (which is the target, usually default).
     // So we look for `original_currency = from` and `currency = to`.
     // And `conversion_rate` IS NOT NULL.
+    // `conversion_date` already exists on the table; return it when the row has one.
 
     let query = "
-        SELECT conversion_rate 
+        SELECT conversion_rate, conversion_date
         FROM transactions 
         WHERE original_currency = ?1 AND currency = ?2 AND conversion_rate IS NOT NULL
         ORDER BY date DESC, created_at DESC 
@@ -1147,7 +1154,11 @@ pub fn get_last_known_rate(
 
     if let Some(row) = rows.next().map_err(|e| e.to_string())? {
         let rate: f64 = row.get(0).map_err(|e| e.to_string())?;
-        Ok(Some(rate))
+        let conversion_date: Option<String> = row.get(1).map_err(|e| e.to_string())?;
+        Ok(Some(LastKnownRate {
+            rate,
+            conversion_date,
+        }))
     } else {
         Ok(None)
     }
@@ -1650,12 +1661,25 @@ mod tests {
         seed_same_instant(&app, 25);
         let expected: Vec<String> = (1..=25).rev().map(|n| format!("p-{n:02}")).collect();
 
-        for (field, direction) in [("date", "asc"), ("date", "desc"), ("type", "asc"), ("amount", "desc")] {
+        for (field, direction) in [
+            ("date", "asc"),
+            ("date", "desc"),
+            ("type", "asc"),
+            ("amount", "desc"),
+        ] {
             let page1 = page_tied_search(&app, "PAGE", 1, 20, field, direction);
             let page2 = page_tied_search(&app, "PAGE", 2, 20, field, direction);
             assert_eq!(page1.total_count, 25, "{field} {direction}");
-            assert_eq!(ids(&page1), expected[..20].to_vec(), "{field} {direction} page 1");
-            assert_eq!(ids(&page2), expected[20..].to_vec(), "{field} {direction} page 2");
+            assert_eq!(
+                ids(&page1),
+                expected[..20].to_vec(),
+                "{field} {direction} page 1"
+            );
+            assert_eq!(
+                ids(&page2),
+                expected[20..].to_vec(),
+                "{field} {direction} page 2"
+            );
             let seen = [ids(&page1), ids(&page2)].concat();
             let mut unique = seen.clone();
             unique.sort();
@@ -1997,7 +2021,10 @@ mod tests {
         .expect_err("plain expense should reject chomesh");
 
         assert!(err.contains("same allowed type"), "unexpected error: {err}");
-        assert_eq!(transaction_field(&app, "t2", "type"), Some("expense".to_string()));
+        assert_eq!(
+            transaction_field(&app, "t2", "type"),
+            Some("expense".to_string())
+        );
     }
 
     #[test]

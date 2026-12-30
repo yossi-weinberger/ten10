@@ -29,6 +29,36 @@ function quoteFromCache(
   };
 }
 
+function asOfFromStoredDate(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const match = value.trim().match(/^(\d{4}-\d{2}-\d{2})/);
+  return match?.[1] ?? null;
+}
+
+/** Accept the current `{ rate, conversion_date }` payload and a legacy bare number. */
+function parseDesktopLastKnownRate(
+  result: unknown,
+): { rate: number; asOf: string | null } | null {
+  if (typeof result === "number" && Number.isFinite(result)) {
+    return { rate: result, asOf: null };
+  }
+  if (!result || typeof result !== "object") return null;
+
+  const record = result as {
+    rate?: unknown;
+    conversion_date?: unknown;
+    conversionDate?: unknown;
+  };
+  if (typeof record.rate !== "number" || !Number.isFinite(record.rate)) {
+    return null;
+  }
+
+  return {
+    rate: record.rate,
+    asOf: asOfFromStoredDate(record.conversion_date ?? record.conversionDate),
+  };
+}
+
 export const ExchangeRateService = {
   async isOnline(): Promise<boolean> {
     return navigator.onLine;
@@ -110,10 +140,11 @@ export const ExchangeRateService = {
         // Dynamic import to avoid bundling Tauri in web builds
         const { invoke } = await import("@tauri-apps/api/core");
         // Invoke Rust command to get last known rate from DB
-        const rate = await invoke<number | null>("get_last_known_rate", { fromCurrency: from, toCurrency: to });
-        if (rate) {
-          logger.log(`ExchangeRateService: Retrieved last known rate from DB for ${from} -> ${to}: ${rate}`);
-          return { rate, isStale: true, asOf: null };
+        const stored = await invoke<unknown>("get_last_known_rate", { fromCurrency: from, toCurrency: to });
+        const parsed = parseDesktopLastKnownRate(stored);
+        if (parsed) {
+          logger.log(`ExchangeRateService: Retrieved last known rate from DB for ${from} -> ${to}: ${parsed.rate}`);
+          return { rate: parsed.rate, isStale: true, asOf: parsed.asOf };
         }
       } catch (error) {
         logger.error("ExchangeRateService: Error fetching last known rate from DB:", error);

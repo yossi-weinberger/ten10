@@ -10,7 +10,8 @@
       "unavailable": "אין חיבור לרשת - נא לבחור שער ידני",
       "source": "מקור: ExchangeRate-API",
       "updatedAt": "נכון לשעה",
-      "staleNotice": "שער ישן מתאריך {{date}}"
+      "staleNotice": "שער ישן מתאריך {{date}}",
+      "staleNoticeUndated": "שער ישן"
     },
     "manualRate": {
       "label": "שער המרה",

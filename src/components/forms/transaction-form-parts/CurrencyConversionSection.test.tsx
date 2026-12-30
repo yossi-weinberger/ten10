@@ -99,6 +99,21 @@ describe("CurrencyConversionSection stale-rate notice", () => {
   });
 
   it.each([
+    ["en", en.conversion.autoRate.staleNoticeUndated],
+    ["he", he.conversion.autoRate.staleNoticeUndated],
+  ] as const)("renders the undated %s stale notice when the date is unknown", async (language, notice) => {
+    fetchExchangeRateQuote.mockResolvedValue({
+      rate: 3.7124,
+      isStale: true,
+      asOf: null,
+    });
+
+    await renderSection(language);
+
+    expect(await screen.findByText(notice)).toBeInTheDocument();
+  });
+
+  it.each([
     ["en", en.conversion.autoRate.staleNotice.replace("{{date}}", "2026-10-18")],
     ["he", he.conversion.autoRate.staleNotice.replace("{{date}}", "2026-10-18")],
   ] as const)(

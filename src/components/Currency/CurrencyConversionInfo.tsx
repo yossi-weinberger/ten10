@@ -215,16 +215,18 @@ export function CurrencyConversionInfo({
             </span>
         )}
 
-        {liveRateIsStale && liveRateAsOf ? (
+        {liveRateIsStale ? (
           <span className="text-xs text-muted-foreground ms-1">
-            {tCurrency("conversion.autoRate.staleNotice", {
-              date: (() => {
-                const displayed = formatDisplayDate(liveRateAsOf, "short");
-                return displayed.secondary
-                  ? `${displayed.primary} (${displayed.secondary})`
-                  : displayed.primary;
-              })(),
-            })}
+            {liveRateAsOf
+              ? tCurrency("conversion.autoRate.staleNotice", {
+                  date: (() => {
+                    const displayed = formatDisplayDate(liveRateAsOf, "short");
+                    return displayed.secondary
+                      ? `${displayed.primary} (${displayed.secondary})`
+                      : displayed.primary;
+                  })(),
+                })
+              : tCurrency("conversion.autoRate.staleNoticeUndated")}
           </span>
         ) : null}
 

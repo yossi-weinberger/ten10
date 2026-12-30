@@ -300,4 +300,28 @@ describe("ExchangeRateService.fetchExchangeRateQuote", () => {
       asOf: formatLocalDate(new Date(clock)),
     });
   });
+
+  it("marks a desktop DB fallback as stale and keeps the stored conversion date", async () => {
+    getPlatformMock.mockReturnValue("desktop");
+    invokeMock.mockResolvedValue({ rate: 3.55, conversion_date: "2026-10-12" });
+    mockFetch({});
+
+    await expect(ExchangeRateService.fetchExchangeRateQuote("ARS", "CHF")).resolves.toEqual({
+      rate: 3.55,
+      isStale: true,
+      asOf: "2026-10-12",
+    });
+  });
+
+  it("marks a desktop DB fallback as stale with no date when the row has none", async () => {
+    getPlatformMock.mockReturnValue("desktop");
+    invokeMock.mockResolvedValue({ rate: 4.12, conversion_date: null });
+    mockFetch({});
+
+    await expect(ExchangeRateService.fetchExchangeRateQuote("CAD", "CHF")).resolves.toEqual({
+      rate: 4.12,
+      isStale: true,
+      asOf: null,
+    });
+  });
 });

@@ -84,10 +84,7 @@ export function CurrencyConversionSection({
               // If source is auto or not set, use this rate
               if (!currentRateSource || currentRateSource === 'auto') {
                 form.setValue('conversion_rate', rate);
-                form.setValue(
-                  'conversion_date',
-                  quote.isStale && quote.asOf ? quote.asOf : getCurrentLocalDate(),
-                );
+                form.setValue('conversion_date', getCurrentLocalDate());
                 form.setValue('rate_source', 'auto');
               }
           }
@@ -150,12 +147,7 @@ export function CurrencyConversionSection({
                         field.onChange(tab.id);
                         if (tab.id === 'auto' && autoRate) {
                             form.setValue('conversion_rate', autoRate);
-                            form.setValue(
-                              'conversion_date',
-                              rateQuote?.isStale && rateQuote.asOf
-                                ? rateQuote.asOf
-                                : getCurrentLocalDate(),
-                            );
+                            form.setValue('conversion_date', getCurrentLocalDate());
                         }
                     }}
                     className={cn(
@@ -244,16 +236,18 @@ export function CurrencyConversionSection({
                     )}
                 </div>
             )}
-            {rateSource === 'auto' && rateQuote?.isStale && rateQuote.asOf && (
+            {rateSource === 'auto' && rateQuote?.isStale && (
                 <p className="text-center text-xs text-muted-foreground px-1">
-                    {t("conversion.autoRate.staleNotice", {
-                      date: (() => {
-                        const displayed = formatDisplayDate(rateQuote.asOf, "short");
-                        return displayed.secondary
-                          ? `${displayed.primary} (${displayed.secondary})`
-                          : displayed.primary;
-                      })(),
-                    })}
+                    {rateQuote.asOf
+                      ? t("conversion.autoRate.staleNotice", {
+                          date: (() => {
+                            const displayed = formatDisplayDate(rateQuote.asOf, "short");
+                            return displayed.secondary
+                              ? `${displayed.primary} (${displayed.secondary})`
+                              : displayed.primary;
+                          })(),
+                        })
+                      : t("conversion.autoRate.staleNoticeUndated")}
                 </p>
             )}
         </div>
