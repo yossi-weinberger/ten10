@@ -38,7 +38,7 @@ const LEGACY_PHYSICAL_DIRECTION_COUNTS: Record<string, number> = {
   "src/components/layout/AuthLayout.tsx": 2,
   "src/components/layout/ContactDialog.tsx": 3,
   "src/components/layout/PlatformIndicator.tsx": 4,
-  "src/components/layout/Sidebar.tsx": 12,
+  "src/components/layout/Sidebar.tsx": 10,
   "src/components/settings/FinancialSettingsCard.tsx": 1,
   "src/components/settings/NotificationSettingsCard.tsx": 3,
   "src/components/settings/VersionInfoCard.tsx": 2,
