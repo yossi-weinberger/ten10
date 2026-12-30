@@ -11,7 +11,7 @@ import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePlatform } from "@/contexts/PlatformContext";
 import { PUBLIC_ROUTES } from "@/lib/constants";
-import { hasAnyTransaction } from "@/lib/data-layer/transactions.service";
+import { getTransactionsCountStrict } from "@/lib/data-layer/transactions.service";
 import { supabase } from "@/lib/supabaseClient";
 import { useDonationStore } from "@/lib/store";
 import {
@@ -168,13 +168,29 @@ export function OnboardingHost({ children }: { children: ReactNode }) {
     if (!hasHydrated || platform === "loading" || isPublicPath) return;
 
     let cancelled = false;
-    hasAnyTransaction()
-      .then((exists) => {
-        if (!cancelled) setTransactionProbe(exists ? "has" : "empty");
-      })
-      .catch((error) => {
+
+    const probeTransactions = async () => {
+      const applyCount = (count: number) => {
+        if (!cancelled) setTransactionProbe(count > 0 ? "has" : "empty");
+      };
+
+      try {
+        applyCount(await getTransactionsCountStrict());
+        return;
+      } catch (firstError) {
+        logger.error("[onboarding] Failed to count transactions:", firstError);
+      }
+
+      if (cancelled) return;
+
+      try {
+        applyCount(await getTransactionsCountStrict());
+      } catch (error) {
         logger.error("[onboarding] Failed to count transactions:", error);
-      });
+      }
+    };
+
+    void probeTransactions();
 
     return () => {
       cancelled = true;

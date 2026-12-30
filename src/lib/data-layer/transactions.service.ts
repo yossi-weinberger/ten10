@@ -166,36 +166,55 @@ export async function getInitialBalanceTransaction(): Promise<Transaction | null
 }
 
 /**
+ * Counts transactions for the current user/platform.
+ * Web uses a head count query; desktop uses the Tauri count command.
+ * Throws when the underlying query fails.
+ */
+async function queryTransactionsCount(): Promise<number> {
+  const currentPlatform = getPlatform();
+
+  if (currentPlatform === "desktop") {
+    return await invokeTauri<number>("get_transactions_count");
+  }
+
+  if (currentPlatform === "web") {
+    const { count, error } = await supabase
+      .from("transactions")
+      .select("*", { count: "exact", head: true });
+
+    if (error) throw error;
+    return count ?? 0;
+  }
+
+  return 0;
+}
+
+/**
  * Returns the number of transactions for the current user/platform.
  * Web uses a head count query; desktop uses the Tauri count command.
+ * Query failures are logged and reported as 0.
  */
 export async function getTransactionsCount(): Promise<number> {
   const currentPlatform = getPlatform();
 
-  if (currentPlatform === "desktop") {
-    try {
-      return await invokeTauri<number>("get_transactions_count");
-    } catch (error) {
+  try {
+    return await queryTransactionsCount();
+  } catch (error) {
+    if (currentPlatform === "desktop") {
       logger.error("Error counting transactions (Desktop):", error);
-      return 0;
-    }
-  }
-
-  if (currentPlatform === "web") {
-    try {
-      const { count, error } = await supabase
-        .from("transactions")
-        .select("*", { count: "exact", head: true });
-
-      if (error) throw error;
-      return count ?? 0;
-    } catch (error) {
+    } else if (currentPlatform === "web") {
       logger.error("Error counting transactions (Web):", error);
-      return 0;
     }
+    return 0;
   }
+}
 
-  return 0;
+/**
+ * Same count as {@link getTransactionsCount}, but throws on query failure
+ * instead of returning 0. Used when a failed count must not look empty.
+ */
+export async function getTransactionsCountStrict(): Promise<number> {
+  return queryTransactionsCount();
 }
 
 /**
