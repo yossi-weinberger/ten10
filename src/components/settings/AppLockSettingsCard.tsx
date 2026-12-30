@@ -40,6 +40,7 @@ import {
   validateChangePassword,
   validatePasswordPair,
 } from "@/lib/security/appLockPasswordSchema";
+import { copyTextToClipboard } from "@/lib/copy-to-clipboard";
 import { logger } from "@/lib/logger";
 import { useDonationStore } from "@/lib/store";
 import { useShallow } from "zustand/react/shallow";
@@ -192,6 +193,15 @@ export function AppLockSettingsCard() {
       toast.error(t("appLock.regenerateError"));
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleCopyRecoveryKey = async () => {
+    try {
+      await copyTextToClipboard(displayRecoveryKey);
+      toast.success(t("appLock.keyCopied"));
+    } catch {
+      toast.error(t("contact:desktop.copyError"));
     }
   };
 
@@ -463,8 +473,7 @@ export function AppLockSettingsCard() {
             <Button
               variant="secondary"
               onClick={() => {
-                navigator.clipboard.writeText(displayRecoveryKey);
-                toast.success(t("appLock.keyCopied"));
+                void handleCopyRecoveryKey();
               }}
             >
               {t("appLock.copyKey")}
