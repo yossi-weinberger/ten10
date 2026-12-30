@@ -169,8 +169,10 @@ export async function getInitialBalanceTransaction(): Promise<Transaction | null
  * Counts transactions for the current user/platform.
  * Web uses a head count query; desktop uses the Tauri count command.
  * Throws when the underlying query fails.
+ * When `strict` is true, a web response with `count === null` and no error
+ * is treated as unknown and throws instead of returning 0.
  */
-async function queryTransactionsCount(): Promise<number> {
+async function queryTransactionsCount(strict = false): Promise<number> {
   const currentPlatform = getPlatform();
 
   if (currentPlatform === "desktop") {
@@ -183,6 +185,9 @@ async function queryTransactionsCount(): Promise<number> {
       .select("*", { count: "exact", head: true });
 
     if (error) throw error;
+    if (strict && count === null) {
+      throw new Error("Transaction count is unknown");
+    }
     return count ?? 0;
   }
 
@@ -211,10 +216,11 @@ export async function getTransactionsCount(): Promise<number> {
 
 /**
  * Same count as {@link getTransactionsCount}, but throws on query failure
- * instead of returning 0. Used when a failed count must not look empty.
+ * or a web `count === null` response instead of returning 0.
+ * Used when a failed or unknown count must not look empty.
  */
 export async function getTransactionsCountStrict(): Promise<number> {
-  return queryTransactionsCount();
+  return queryTransactionsCount(true);
 }
 
 /**

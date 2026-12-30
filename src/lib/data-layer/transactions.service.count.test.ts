@@ -83,6 +83,14 @@ describe("getTransactionsCount", () => {
     expect(mockLoggerError).toHaveBeenCalled();
   });
 
+  it("returns 0 when the web count is null without an error", async () => {
+    mockGetPlatform.mockReturnValue("web");
+    mockSelect.mockResolvedValue({ count: null, error: null });
+
+    await expect(getTransactionsCount()).resolves.toBe(0);
+    expect(mockLoggerError).not.toHaveBeenCalled();
+  });
+
   it("returns the desktop Tauri count on success", async () => {
     mockGetPlatform.mockReturnValue("desktop");
     mockInvokeTauri.mockResolvedValue(7);
@@ -114,6 +122,15 @@ describe("getTransactionsCountStrict", () => {
     mockSelect.mockResolvedValue({ count: null, error: queryError });
 
     await expect(getTransactionsCountStrict()).rejects.toEqual(queryError);
+  });
+
+  it("throws when the web count is null without an error", async () => {
+    mockGetPlatform.mockReturnValue("web");
+    mockSelect.mockResolvedValue({ count: null, error: null });
+
+    await expect(getTransactionsCountStrict()).rejects.toThrow(
+      "Transaction count is unknown",
+    );
   });
 
   it("returns the desktop Tauri count on success", async () => {
