@@ -15,6 +15,10 @@ import {
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Sidebar } from "./components/layout/Sidebar";
 import { SidebarHoverZone } from "./components/layout/SidebarHoverZone";
+import {
+  focusMobileNavSheetOnOpen,
+  mobileNavSheetCloseFocusClassName,
+} from "./components/layout/mobileNavSheetFocus";
 import { usePlatform } from "./contexts/PlatformContext";
 import { useTWA } from "./contexts/TWAContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -400,7 +404,12 @@ function App() {
                 </SheetTrigger>
                 <SheetContent
                   side={i18n.dir() === "rtl" ? "right" : "left"}
-                  className={cn("p-0 flex flex-col overflow-x-hidden", SIDEBAR_SIZE.expandedWidth.className)}
+                  className={cn(
+                    "p-0 flex flex-col overflow-x-hidden",
+                    SIDEBAR_SIZE.expandedWidth.className,
+                    mobileNavSheetCloseFocusClassName,
+                  )}
+                  onOpenAutoFocus={focusMobileNavSheetOnOpen}
                 >
                   {/* Accessibility: Provide a DialogTitle for the Sheet to satisfy Radix requirements */}
                   <SheetHeader>
